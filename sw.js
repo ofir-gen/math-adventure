@@ -1,6 +1,6 @@
 // service worker: קדם-אחסון של כל קבצי המשחק — עובד אופליין לגמרי.
 // בכל עדכון לאפליקציה יש להעלות את מספר הגרסה כאן:
-const CACHE = 'math-adventure-v27';
+const CACHE = 'math-adventure-v28';
 
 const ASSETS = [
   './',
@@ -15,8 +15,10 @@ const ASSETS = [
   './js/curriculum/alin.js',
   './js/engine/generator.js',
   './js/engine/rewards.js',
+  './js/engine/islandCatalog.js',
   './js/screens/profileSelect.js',
   './js/screens/levels.js',
+  './js/screens/island.js',
   './js/screens/exercise.js',
   './js/screens/report.js',
   './js/screens/parent.js',
@@ -24,6 +26,9 @@ const ASSETS = [
   './js/ui/components.js',
   './js/ui/confetti.js',
   './js/ui/math-svg.js',
+  './js/ui/island-view.js',
+  './js/ui/island-models.js',
+  './js/vendor/three.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -31,7 +36,8 @@ const ASSETS = [
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    // cache: 'reload' — עוקף את מטמון הדפדפן, שלא ייכנסו קבצים ישנים לגרסה חדשה
+    caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())
   );
 });
 

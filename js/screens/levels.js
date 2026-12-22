@@ -1,6 +1,6 @@
 // רשימת השלבים: קוביות לפי עולמות, תחנת מבחן בסוף כל עולם, ותרגול מומלץ לפי החולשות
 import { el, starsHTML, topbarEl } from '../ui/components.js';
-import { isLevelUnlocked, isWorldUnlocked, examConfig, examId, examUnlocked, examRecord, recommendLevel } from '../engine/rewards.js';
+import { isLevelUnlocked, isWorldUnlocked, requiredWorld, examConfig, examId, examUnlocked, examRecord, recommendLevel } from '../engine/rewards.js';
 import { getCurriculum } from '../curriculum/index.js';
 import * as storage from '../storage.js';
 import { sfx, speak } from '../audio.js';
@@ -13,7 +13,9 @@ export function levels(container, ctx, params = {}) {
   const exam = examConfig(curId);
 
   const screen = el('div', 'screen levels-screen');
-  const badge = el('div', 'total-badge', `⭐ ${profile.totals.stars}`);
+  // כפתור האי — תמיד בכותרת, עם מצב הכוכבים ואבני הבנייה
+  const badge = el('button', 'island-badge', `<span>⭐ ${profile.totals.stars} · 🧱 ${profile.blocks}</span><b>🏝️ לאי שלי</b>`);
+  badge.addEventListener('click', () => { sfx.tap(); ctx.navigate('island'); });
   const title = cur.meta?.grade ? `${profile.name} · ${cur.meta.grade}` : profile.name;
   screen.appendChild(topbarEl(title, () => ctx.navigate('profileSelect'), badge));
 
@@ -32,15 +34,20 @@ export function levels(container, ctx, params = {}) {
     scroll.appendChild(card);
   }
 
+  const row = el('div', 'levels-actions');
   if (exam) {
-    const row = el('div', 'levels-actions');
     const reportBtn = el('button', 'btn', '📋 התעודה שלי');
     reportBtn.addEventListener('click', () => ctx.navigate('report', { fromWorld: params.world }));
     row.appendChild(reportBtn);
-    scroll.appendChild(row);
   }
-
-  const currentWorld = params.world || defaultWorld(profile, cur, curId);
+  // עולמות חדשים שנפתחו ועוד לא התחילו — קיצור דרך, כי הם בתחתית הרשימה
+  for (const w of cur.worlds.filter(x => x.extra && isWorldUnlocked(profile, x.n, curId))) {
+    if (cur.levels.some(l => l.world === w.n && profile.levels[l.id])) continue;
+    const b = el('button', 'btn new-world', `✨ חדש: ${w.icon} ${w.name}`);
+    b.addEventListener('click', () => { sfx.tap(); scrollToWorld(w.n); });
+    row.appendChild(b);
+  }
+  if (row.children.length) scroll.appendChild(row);
 
   for (const w of cur.worlds) {
     const wl = cur.levels.filter(l => l.world === w.n);
@@ -51,12 +58,13 @@ export function levels(container, ctx, params = {}) {
     const passed = exam && (examRecord(profile, examId(w.n))?.best || 0) >= exam.pass;
 
     const head = el('div', 'world-head');
-    head.innerHTML = `<span class="ws-icon">${w.icon}</span><span class="ws-name">${w.name}</span>
+    const isNew = w.extra && stars === 0;
+    head.innerHTML = `<span class="ws-icon">${w.icon}</span><span class="ws-name">${w.name}${isNew ? ' <span class="new-tag">חדש</span>' : ''}</span>
       <span class="ws-meta">${open ? `⭐ ${stars}/${wl.length * 3}${passed ? ' · 🎓' : ''}` : '🔒'}</span>`;
     section.appendChild(head);
 
     if (!open) {
-      const prev = cur.worlds.find(x => x.n === w.n - 1);
+      const prev = cur.worlds.find(x => x.n === requiredWorld(w.n, curId));
       section.appendChild(el('div', 'world-hint',
         exam ? `נפתח אחרי שעוברים את המבחן של ${prev.name}` : `נפתח אחרי שמסיימים את ${prev.name}`));
       scroll.appendChild(section);
@@ -106,21 +114,13 @@ export function levels(container, ctx, params = {}) {
   screen.appendChild(scroll);
   container.appendChild(screen);
 
-  // גלילה לעולם הנוכחי
-  if (currentWorld > 1) {
-    requestAnimationFrame(() => {
-      const target = scroll.querySelector(`[data-world="${currentWorld}"]`);
-      if (target) scroll.scrollTop = target.offsetTop - scroll.offsetTop - 8;
-    });
+  // חזרה משלב: גוללים לעולם שלו. בכניסה רגילה נשארים למעלה, ליד התרגול המומלץ
+  if (params.world > 1) {
+    requestAnimationFrame(() => scrollToWorld(params.world));
   }
-}
 
-// העולם של השלב הפתוח האחרון
-function defaultWorld(profile, cur, curId) {
-  let world = 1;
-  for (const level of cur.levels) {
-    if (isLevelUnlocked(profile, level, curId)) world = level.world;
-    else break;
+  function scrollToWorld(n) {
+    const target = scroll.querySelector(`[data-world="${n}"]`);
+    if (target) scroll.scrollTop = target.offsetTop - scroll.offsetTop - 8;
   }
-  return world;
 }

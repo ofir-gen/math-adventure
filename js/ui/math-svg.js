@@ -109,3 +109,46 @@ export function gridSVG(w, h, size = 240) {
   }
   return out + '</svg>';
 }
+
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// דיאגרמת עמודות: סולם בצד, קו רשת לכל צעד. בלי מספרים על העמודות — זו השאלה
+export function barChartSVG({ title, labels, values, step }) {
+  const W = 340, H = 230, left = 38, bottom = 34, top = 30;
+  const steps = Math.max(...values) / step;
+  const plotH = H - bottom - top, y = v => H - bottom - (v / step) * (plotH / steps);
+  const slot = (W - left - 8) / labels.length, bw = 34;
+  let out = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="chart-svg" direction="ltr">
+    <text x="${W / 2}" y="16" text-anchor="middle" font-size="15" font-weight="800" fill="${LINE}">${esc(title)}</text>`;
+  for (let i = 0; i <= steps; i++) {
+    const v = i * step;
+    out += `<line x1="${left}" y1="${y(v)}" x2="${W - 8}" y2="${y(v)}" stroke="${i ? '#ddd3f0' : LINE}" stroke-width="${i ? 1.5 : 2}"/>
+      <text x="${left - 7}" y="${y(v) + 5}" text-anchor="end" font-size="14" font-weight="700" fill="${LINE}">${v}</text>`;
+  }
+  labels.forEach((l, i) => {
+    const cx = left + slot * (i + 0.5), h = H - bottom - y(values[i]);
+    out += `<path d="M ${cx - bw / 2} ${H - bottom} v ${-(h - 4)} q 0 -4 4 -4 h ${bw - 8} q 4 0 4 4 v ${h - 4} z" fill="${P}"/>
+      <text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="16" font-weight="800" fill="${LINE}">${esc(l)}</text>`;
+  });
+  return out + '</svg>';
+}
+
+export function tableHTML({ title, cols, rows, cells }) {
+  return `<table class="data-table"><caption>${esc(title)}</caption>
+    <tr><th></th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr>
+    ${rows.map((r, i) => `<tr><th>${esc(r)}</th>${cells[i].map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+
+// מסגרות עשר: 5×2 תאים בכל מסגרת, n עיגולים מלאים
+export function tenFrameSVG(n, frames = 1) {
+  const c = 34, W = c * 5 + 6, fh = c * 2 + 6, gap = 10, H = frames * fh + (frames - 1) * gap;
+  let out = `<svg viewBox="0 0 ${W} ${H}" width="${W * 1.35}" height="${H * 1.35}" class="ten-svg">`;
+  for (let f = 0; f < frames; f++) {
+    for (let i = 0; i < 10; i++) {
+      const x = 3 + (i % 5) * c, yy = 3 + f * (fh + gap) + Math.floor(i / 5) * c;
+      out += `<rect x="${x}" y="${yy}" width="${c}" height="${c}" fill="#fff" stroke="${PD}" stroke-width="2.5"/>`;
+      if (f * 10 + i < n) out += `<circle cx="${x + c / 2}" cy="${yy + c / 2}" r="11" fill="${f ? GOLD : P}"/>`;
+    }
+  }
+  return out + '</svg>';
+}

@@ -26,6 +26,9 @@ function emptyProfile(name, ttsName, curriculum) {
     rounds: [],   // סבבים אחרונים: { levelId, stars, missed, total, ms, date } (עד 300)
     totals: { stars: 0, correct: 0, bestStreak: 0, questions: 0, ms: 0 },
     lastPlayed: 0,
+    blocks: 12,        // 🧱 אבני בנייה לאי — מרוויחים בתרגול, מוציאים באי
+    islandMs: 180000,  // כמה זמן משחק באי נשאר (מתמלא אחרי כל סבב)
+    island: { items: {} }, // cellKey -> { id, rot }
   };
 }
 
@@ -48,6 +51,12 @@ function load() {
       p.ttsName = p.ttsName || p.name;
       for (const k of ['levels', 'exams', 'skills']) if (typeof p[k] !== 'object' || !p[k]) p[k] = {};
       if (!Array.isArray(p.rounds)) p.rounds = [];
+      // שמירה מלפני האי: מתנת פתיחה לפי הכוכבים שכבר נצברו
+      if (parsed.profiles?.[id] && !Number.isFinite(parsed.profiles[id].blocks)) {
+        p.blocks = Math.max(12, Math.min(120, p.totals.stars * 2));
+      }
+      if (!Number.isFinite(p.islandMs)) p.islandMs = 180000;
+      if (typeof p.island?.items !== 'object' || !p.island.items) p.island = { items: {} };
       for (const k of LEGACY_FIELDS) delete p[k];
       base.profiles[id] = p;
     }
@@ -130,6 +139,58 @@ export function recordExam(profileId, examId, { score, correct, total, ms }) {
   p.lastPlayed = Date.now();
   save();
   return rec;
+}
+
+// ===== האי: אבני בנייה, זמן ופריטים =====
+export function addIslandReward(profileId, blocks, ms, maxMs) {
+  const p = data.profiles[profileId];
+  p.blocks += blocks;
+  p.islandMs = Math.max(p.islandMs, Math.min(maxMs, p.islandMs + ms));
+  save();
+}
+
+// persist=false: עדכון בזיכרון בלבד (השעון רץ כל שנייה, הכתיבה כל כמה שניות)
+export function useIslandTime(profileId, ms, persist = true) {
+  const p = data.profiles[profileId];
+  p.islandMs = Math.max(0, p.islandMs - ms);
+  if (persist) save();
+  return p.islandMs;
+}
+
+export function placeIslandItem(profileId, cell, id, cost) {
+  const p = data.profiles[profileId];
+  if (p.blocks < cost || p.island.items[cell]) return false;
+  p.blocks -= cost;
+  p.island.items[cell] = { id, rot: 0 };
+  save();
+  return true;
+}
+
+export function moveIslandItem(profileId, from, to) {
+  const items = data.profiles[profileId].island.items;
+  if (!items[from] || items[to]) return false;
+  items[to] = items[from];
+  delete items[from];
+  save();
+  return true;
+}
+
+export function rotateIslandItem(profileId, cell) {
+  const it = data.profiles[profileId].island.items[cell];
+  if (!it) return 0;
+  it.rot = ((it.rot || 0) + 1) % 4;
+  save();
+  return it.rot;
+}
+
+// החזרת פריט — כל אבני הבנייה חוזרות
+export function removeIslandItem(profileId, cell, refund) {
+  const p = data.profiles[profileId];
+  if (!p.island.items[cell]) return false;
+  delete p.island.items[cell];
+  p.blocks += refund;
+  save();
+  return true;
 }
 
 export function exportData() {

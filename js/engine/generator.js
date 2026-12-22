@@ -117,6 +117,11 @@ const MAKERS = {
   shapeName: makeShapeName,
   perimeter: makePerimeter,
   area: makeArea,
+  vertical: makeVertical,
+  chart: makeChart,
+  table: makeTable,
+  balance: makeBalance,
+  riddle: makeRiddle,
 };
 
 function makeEquation(level) {
@@ -222,8 +227,8 @@ function makeDivRem(level) {
 
 // ===== המבנה העשרוני =====
 
-const PLACE_NAMES = ['האחדות', 'העשרות', 'המאות'];
-const PLACE_TTS = ['הָאֲחָדוֹת', 'הָעֲשָׂרוֹת', 'הַמֵּאוֹת'];
+const PLACE_NAMES = ['האחדות', 'העשרות', 'המאות', 'האלפים'];
+const PLACE_TTS = ['הָאֲחָדוֹת', 'הָעֲשָׂרוֹת', 'הַמֵּאוֹת', 'הָאֲלָפִים'];
 const digitAt = (n, pos) => Math.floor(n / 10 ** pos) % 10;
 
 function makePlaceValue(level) {
@@ -259,8 +264,7 @@ function makePlaceValue(level) {
 function makeCompose(level) {
   for (let t = 0; t < 200; t++) {
     const n = riRange(level.range);
-    const h = digitAt(n, 2), te = digitAt(n, 1), u = digitAt(n, 0);
-    const terms = [h * 100, te * 10, u].filter(v => v > 0);
+    const terms = [3, 2, 1, 0].map(pos => digitAt(n, pos) * 10 ** pos).filter(v => v > 0);
     if (terms.length < 2) continue;
     if (chance(0.5) || terms.length < 3) {
       // 300 + 40 + 7 = ?
@@ -269,8 +273,8 @@ function makeCompose(level) {
       parts.push('=', '?');
       return eq(parts, n, `${terms.join(' וְעוֹד ')} שָׁוֶה כַּמָּה?`);
     }
-    // 300 + ? + 7 = 347  (כל הספרות שונות מאפס)
-    const hide = ri(0, 2);
+    // 300 + ? + 7 = 347
+    const hide = ri(0, terms.length - 1);
     const parts = [];
     terms.forEach((v, i) => { if (i) parts.push('+'); parts.push(i === hide ? '?' : v); });
     parts.push('=', n);
@@ -288,7 +292,7 @@ function makeCompare(level) {
     // מספרים "קרובים" — החלפת ספרות או שינוי קטן
     const s = String(a).split('');
     const swapped = s.length >= 2 ? Number(s.slice().reverse().join('')) : a;
-    const candidates = [a + 1, a - 1, a + 10, a - 10, a + 100, a - 100, swapped]
+    const candidates = [a + 1, a - 1, a + 10, a - 10, a + 100, a - 100, a + 1000, a - 1000, swapped]
       .filter(v => v !== a && v >= level.range.min && v <= level.range.max);
     b = pick(candidates);
   } else {
@@ -326,11 +330,11 @@ function makeRound(level) {
   let n = riRange(level.range);
   for (let t = 0; t < 50 && n % to === 0; t++) n = riRange(level.range);
   const answer = Math.round(n / to) * to;
-  const word = to === 10 ? 'לעשרת' : 'למאה';
-  const wordTts = to === 10 ? 'לָעֲשֶׂרֶת' : 'לַמֵּאָה';
+  const word = { 10: 'לעשרת הקרובה', 100: 'למאה הקרובה', 1000: 'לאלף הקרוב' }[to];
+  const wordTts = { 10: 'לָעֲשֶׂרֶת הַקְּרוֹבָה', 100: 'לַמֵּאָה הַקְּרוֹבָה', 1000: 'לָאֶלֶף הַקָּרוֹב' }[to];
   return slotQ({
-    prompt: `עגלי את המספר ${word} הקרובה`,
-    tts: `עַגְּלִי אֶת הַמִּסְפָּר ${n} ${wordTts} הַקְּרוֹבָה`,
+    prompt: `עגלי את המספר ${word}`,
+    tts: `עַגְּלִי אֶת הַמִּסְפָּר ${n} ${wordTts}`,
     display: { bigDigit: n },
     answer,
     key: `rnd:${n}:${to}`,
@@ -783,6 +787,140 @@ function buildStory(type, max) {
   return null;
 }
 
+// ===== חיבור וחיסור במאונך =====
+function makeVertical(level) {
+  const sub = level.sign === 'sub';
+  let a, b;
+  for (let t = 0; t < 600; t++) {
+    a = riRange(level.a); b = riRange(level.b);
+    if (sub && a < b) [a, b] = [b, a];
+    if (!inRangeOf(level.a, a) || !inRangeOf(level.b, b)) continue;
+    if (checkResult(level, sub ? a - b : a + b) && regroupOk(level, level.sign, a, b)) break;
+    [a, b] = sub ? [1532, 718] : [1276, 548]; // גיבוי שעומד באילוצים
+  }
+  const answer = sub ? a - b : a + b;
+  const sign = sub ? '−' : '+';
+  return {
+    mode: 'keypad', vertical: { a, b, sign }, answer,
+    prompt: 'פותרים מהאחדות שמאלה',
+    tts: `${a} ${sub ? 'פָּחוֹת' : 'וְעוֹד'} ${b}. מַתְחִילִים מֵהָאֲחָדוֹת`,
+    key: `v:${a}${sign}${b}`,
+    meta: { a, b, sign },
+  };
+}
+const inRangeOf = (r, v) => v >= r.min && v <= r.max;
+
+// ===== דיאגרמות וטבלאות =====
+const CHART_SETS = [
+  { title: 'כמה ילדים בחרו כל פרי?', labels: ['תפוח', 'בננה', 'ענבים', 'תות'], tts: ['תַּפּוּחַ', 'בָּנָנָה', 'עֲנָבִים', 'תּוּת'], unit: 'ילדים בחרו', unitTts: 'יְלָדִים בָּחֲרוּ' },
+  { title: 'כמה ילדים אוהבים כל חיה?', labels: ['כלב', 'חתול', 'ארנב', 'סוס'], tts: ['כֶּלֶב', 'חָתוּל', 'אַרְנָב', 'סוּס'], unit: 'ילדים בחרו', unitTts: 'יְלָדִים בָּחֲרוּ' },
+  { title: 'כמה ילדים בחרו כל צבע?', labels: ['אדום', 'כחול', 'ירוק', 'צהוב'], tts: ['אָדֹם', 'כָּחֹל', 'יָרֹק', 'צָהֹב'], unit: 'ילדים בחרו', unitTts: 'יְלָדִים בָּחֲרוּ' },
+];
+
+function makeChart(level) {
+  const set = pick(CHART_SETS);
+  const step = pick([1, 2, 5, 10]);
+  const values = shuffle([1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 4).map(v => v * step); // ערכים שונים — אין תיקו
+  const ask = pick(level.asks);
+  const [i, j] = shuffle([0, 1, 2, 3]);
+  const display = { chart: { title: set.title, labels: set.labels, values, step } };
+  const meta = { ask, values, i, j, step };
+  const key = `ch:${ask}:${values.join(',')}:${i}${j}`;
+  if (ask === 'most') {
+    const max = chance(0.5);
+    const correct = values.indexOf(max ? Math.max(...values) : Math.min(...values));
+    const opts = shuffle([correct, ...shuffle([0, 1, 2, 3].filter(k => k !== correct)).slice(0, 2)]);
+    return {
+      mode: 'cards',
+      prompt: max ? 'במה בחרו הכי הרבה?' : 'במה בחרו הכי מעט?',
+      tts: max ? 'בַּמֶּה בָּחֲרוּ הֲכִי הַרְבֵּה?' : 'בַּמֶּה בָּחֲרוּ הֲכִי מְעַט?',
+      display, cards: { kind: 'word', words: opts.map(k => set.labels[k]), correctIndex: opts.indexOf(correct) },
+      key: key + max, meta: { ...meta, max, answerLabel: set.labels[correct] },
+    };
+  }
+  if (ask === 'read') {
+    return slotQ({ prompt: `כמה ${set.unit} ${set.labels[i]}?`, tts: `כַּמָּה ${set.unitTts} ${set.tts[i]}?`, display, answer: values[i], key, meta });
+  }
+  if (ask === 'sum2') {
+    return slotQ({ prompt: `כמה ${set.unit} ${set.labels[i]} או ${set.labels[j]} ביחד?`, tts: `כַּמָּה ${set.unitTts} ${set.tts[i]} אוֹ ${set.tts[j]} בְּיַחַד?`, display, answer: values[i] + values[j], key, meta });
+  }
+  const [hi, lo] = values[i] > values[j] ? [i, j] : [j, i];
+  return slotQ({ prompt: `בכמה יותר בחרו ${set.labels[hi]} מאשר ${set.labels[lo]}?`, tts: `בְּכַמָּה יוֹתֵר בָּחֲרוּ ${set.tts[hi]} מֵאֲשֶׁר ${set.tts[lo]}?`, display, answer: values[hi] - values[lo], key, meta });
+}
+
+const TABLE_KIDS = [{ n: 'דנה', t: 'דָּנָה' }, { n: 'יעל', t: 'יָעֵל' }, { n: 'תמר', t: 'תָּמָר' }];
+const TABLE_DAYS = [{ n: 'ראשון', t: 'רִאשׁוֹן' }, { n: 'שני', t: 'שֵׁנִי' }, { n: 'שלישי', t: 'שְׁלִישִׁי' }];
+
+function makeTable(level) {
+  const cells = TABLE_KIDS.map(() => TABLE_DAYS.map(() => ri(2, 25)));
+  const ask = pick(level.asks);
+  const r = ri(0, 2), c = ri(0, 2);
+  const kid = TABLE_KIDS[r], day = TABLE_DAYS[c];
+  const display = { table: { title: 'כמה מדבקות אספה כל ילדה', cols: TABLE_DAYS.map(d => `יום ${d.n}`), rows: TABLE_KIDS.map(k => k.n), cells } };
+  let prompt, tts, answer, r2 = -1;
+  if (ask === 'read') {
+    prompt = `כמה מדבקות אספה ${kid.n} ביום ${day.n}?`;
+    tts = `כַּמָּה מַדְבֵּקוֹת אָסְפָה ${kid.t} בְּיוֹם ${day.t}?`;
+    answer = cells[r][c];
+  } else if (ask === 'rowSum') {
+    prompt = `כמה מדבקות אספה ${kid.n} בכל הימים ביחד?`;
+    tts = `כַּמָּה מַדְבֵּקוֹת אָסְפָה ${kid.t} בְּכָל הַיָּמִים בְּיַחַד?`;
+    answer = cells[r].reduce((x, y) => x + y, 0);
+  } else {
+    r2 = (r + 1) % 3;
+    if (cells[r][c] === cells[r2][c]) cells[r][c] += 1;
+    const [hi, lo] = cells[r][c] > cells[r2][c] ? [r, r2] : [r2, r];
+    prompt = `ביום ${day.n}, בכמה יותר אספה ${TABLE_KIDS[hi].n} מאשר ${TABLE_KIDS[lo].n}?`;
+    tts = `בְּיוֹם ${day.t}, בְּכַמָּה יוֹתֵר אָסְפָה ${TABLE_KIDS[hi].t} מֵאֲשֶׁר ${TABLE_KIDS[lo].t}?`;
+    answer = cells[hi][c] - cells[lo][c];
+  }
+  return slotQ({ prompt, tts, display, answer, key: `tb:${ask}:${r}${c}:${cells.flat().join(',')}`, meta: { ask, r, r2, c, cells } });
+}
+
+// ===== מאזניים: 8 + ? = 5 + 7 =====
+function makeBalance() {
+  const total = ri(8, 60);
+  const known = ri(1, total - 1);
+  const missing = total - known;
+  let right;
+  const factors = [2, 3, 4, 5, 6, 7, 8, 9].filter(f => total % f === 0 && total / f >= 2 && total / f <= 10);
+  const kind = pick(factors.length ? ['add', 'sub', 'mul'] : ['add', 'sub']);
+  if (kind === 'mul') { const f = pick(factors); right = [f, '×', total / f]; }
+  else if (kind === 'sub') { const s = ri(1, 20); right = [total + s, '−', s]; }
+  else { const x = ri(1, total - 1); right = [x, '+', total - x]; }
+  const left = chance(0.5) ? [known, '+', '?'] : ['?', '+', known];
+  const parts = chance(0.5) ? [...left, '=', ...right] : [...right, '=', ...left];
+  const words = { '+': 'וְעוֹד', '−': 'פָּחוֹת', '×': 'כָּפוּל', '=': 'שָׁוֶה', '?': 'כַּמָּה' };
+  return {
+    ...eq(parts, missing, parts.map(p => words[p] ?? p).join(' ')),
+    prompt: 'שני הצדדים שווים. מה חסר?',
+  };
+}
+
+// ===== חידות מספרים — לכל חידה תשובה אחת בלבד =====
+function makeRiddle(level) {
+  const kind = pick(level.kinds);
+  let story, answer, meta;
+  if (kind === 'digitSum') {
+    const tens = ri(1, 9), ones = ri(0, 9);
+    answer = tens * 10 + ones;
+    story = `אֲנִי מִסְפָּר דּוּ־סִפְרָתִי. סִפְרַת הָעֲשָׂרוֹת שֶׁלִּי הִיא ${tens}, וּסְכוּם הַסְּפָרוֹת שֶׁלִּי הוּא ${tens + ones}. מִי אֲנִי?`;
+    meta = { kind, tens, sum: tens + ones };
+  } else if (kind === 'reverse') {
+    answer = ri(2, 10);
+    const k = ri(2, 9), plus = ri(1, 20);
+    story = `חָשַׁבְתִּי עַל מִסְפָּר. כָּפַלְתִּי אוֹתוֹ בְּ-${k} וְהוֹסַפְתִּי ${plus}. קִבַּלְתִּי ${answer * k + plus}. עַל אֵיזֶה מִסְפָּר חָשַׁבְתִּי?`;
+    meta = { kind, k, plus, result: answer * k + plus };
+  } else {
+    const d = ri(6, 9);
+    answer = d * ri(2, 10);
+    const lo = answer - ri(1, d - 1), hi = lo + d; // בטווח הפתוח (lo, hi) יש כפולה אחת בלבד
+    story = `אֲנִי גָּדוֹל מִ-${lo} וְקָטָן מִ-${hi}, וְאֶפְשָׁר לְחַלֵּק אוֹתִי בְּ-${d} בְּלִי שְׁאֵרִית. מִי אֲנִי?`;
+    meta = { kind, d, lo, hi };
+  }
+  return { mode: 'keypad', story, tts: story, answer, key: `rd:${story.replace(/\D+/g, '-')}`, meta };
+}
+
 function checkResult(level, value) {
   const r = level.result || {};
   if (r.max !== undefined && value > r.max) return false;
@@ -904,14 +1042,15 @@ function makeVisual(level) {
 
     case 'visualAdd': {
       const max = level.total.max;
-      const a = ri(1, max - 1);
-      const b = ri(1, max - a);
+      const sum = ri(level.total.min ?? 2, max);
+      const a = ri(1, sum - 1);
+      const b = sum - a;
       return {
         mode: 'cards',
         prompt: `כמה ${item.name} יש ביחד?`,
         tts: `${numWord(a, item.g)} וְעוֹד ${numWord(b, item.g)}. כַּמָּה ${itemN} יֵשׁ בְּיַחַד?`,
         display: { groups: [{ emoji: item.e, count: a }, { emoji: item.e, count: b }], plus: true },
-        cards: makeCards(a + b, { min: 1, max: Math.min(max + 2, 9) }, item.e, { style: digitStyle }),
+        cards: makeCards(a + b, { min: 1, max: max + 2 }, item.e, { style: digitStyle }),
         key: `vadd:${a}+${b}`,
       };
     }
@@ -1024,7 +1163,7 @@ function makeVisual(level) {
       const set = new Set([n]);
       let guard = 0;
       while (set.size < 3 && guard++ < 100) {
-        const d = ri(1, cap);
+        const d = ri(level.cardMin ?? 1, cap);
         if (d !== n) set.add(d);
       }
       let w = n + 1;
@@ -1076,8 +1215,111 @@ function makeVisual(level) {
         key: `sz:${big}:${sizes.join(',')}`,
       };
     }
+
+    // ===== הכנה לכיתה א': עד 10 =====
+    case 'toTen': {
+      const n = ri(level.range.min, level.range.max);
+      return {
+        mode: 'cards',
+        prompt: 'כמה חסר לעשר?',
+        tts: 'כַּמָּה עִגּוּלִים חֲסֵרִים כְּדֵי לְהַגִּיעַ לְעֶשֶׂר?',
+        display: { tenFrame: { n, frames: 1 } },
+        cards: digitCards(10 - n, 0, 10),
+        key: `t10:${n}`, meta: { type, n },
+      };
+    }
+
+    case 'numEq': {
+      const add = pick(level.ops) === 'add';
+      const big = ri(2, level.total.max);
+      const small = ri(1, big - 1);
+      const [a, b, r] = add ? [small, big - small, big] : [big, small, big - small];
+      return {
+        mode: 'cards',
+        prompt: 'כמה זה?',
+        tts: `כַּמָּה זֶה ${numWord(a)} ${add ? 'וְעוֹד' : 'פָּחוֹת'} ${numWord(b)}?`,
+        display: { eqText: `${a} ${add ? '+' : '−'} ${b} = ?` },
+        cards: digitCards(r, 0, 12),
+        key: `ne:${a}${add ? '+' : '-'}${b}`, meta: { type, a, b, add },
+      };
+    }
+
+    case 'numCompare': {
+      const more = chance(0.6);
+      const opts = shuffle(Array.from({ length: level.range.max - level.range.min + 1 }, (_, i) => level.range.min + i)).slice(0, 3);
+      const target = more ? Math.max(...opts) : Math.min(...opts);
+      return {
+        mode: 'cards',
+        prompt: more ? 'איזה מספר הכי גדול?' : 'איזה מספר הכי קטן?',
+        tts: more ? 'גְּעִי בַּמִּסְפָּר הֲכִי גָּדוֹל' : 'גְּעִי בַּמִּסְפָּר הֲכִי קָטָן',
+        cards: { kind: 'digit', digits: opts, correctIndex: opts.indexOf(target) },
+        key: `nc:${more}:${opts.join(',')}`, meta: { type, more },
+      };
+    }
+
+    // ===== הכנה לכיתה א': עד 20 =====
+    case 'tenFrame': {
+      const r = level.frameRange || level.range;
+      const n = ri(r.min, r.max);
+      return {
+        mode: 'cards',
+        prompt: 'כמה עיגולים יש?',
+        tts: 'כַּמָּה עִגּוּלִים יֵשׁ? זִכְרִי: מִסְגֶּרֶת מְלֵאָה הִיא עֶשֶׂר',
+        display: { tenFrame: { n, frames: 2 } },
+        cards: digitCards(n, 10, 20),
+        key: `tf:${n}`, meta: { type, n },
+      };
+    }
+
+    case 'numNext': {
+      const r = level.nextRange || level.range;
+      const after = chance(0.6);
+      const start = ri(r.min, r.max - 3);
+      const seq = after ? [start, start + 1, start + 2] : [start + 1, start + 2, start + 3];
+      const answer = after ? start + 3 : start;
+      return {
+        mode: 'cards',
+        prompt: after ? 'איזה מספר בא אחרי?' : 'איזה מספר בא לפני?',
+        tts: `${seq.join(', ')}. אֵיזֶה מִסְפָּר בָּא ${after ? 'אַחֲרֵי' : 'לִפְנֵי'}?`,
+        display: { sequence: after ? [...seq.map(String), '❓'] : ['❓', ...seq.map(String)], ltr: true },
+        cards: digitCards(answer, 0, r.max + 1),
+        key: `nn:${after}:${start}`, meta: { type, after, seq },
+      };
+    }
+
+    case 'double': {
+      const n = ri(level.range.min, level.range.max);
+      return {
+        mode: 'cards',
+        prompt: `פעמיים ${n}. כמה זה ביחד?`,
+        tts: `${numWord(n, item.g)} וְעוֹד ${numWord(n, item.g)}. כַּמָּה ${itemN} יֵשׁ בְּיַחַד?`,
+        display: { groups: [{ emoji: item.e, count: n }, { emoji: item.e, count: n }], plus: true },
+        cards: digitCards(n * 2, 1, 12),
+        key: `db:${n}`, meta: { type, n },
+      };
+    }
+
+    case 'half': {
+      const n = ri(level.range.min, level.range.max);
+      return {
+        mode: 'cards',
+        prompt: 'מחלקים שווה בין שתי חברות. כמה תקבל כל אחת?',
+        tts: `מְחַלְּקִים ${n * 2} ${itemN} שָׁוֶה בְּשָׁוֶה בֵּין שְׁתֵּי חֲבֵרוֹת. כַּמָּה תְּקַבֵּל כָּל אַחַת?`,
+        display: { groups: [{ emoji: item.e, count: n * 2 }], layout: 'row' },
+        cards: digitCards(n, 0, 10),
+        key: `hf:${n}`, meta: { type, n },
+      };
+    }
   }
   throw new Error(`סוג תרגיל לא מוכר: ${type}`);
+}
+
+// 3 כרטיסי ספרות: הנכון + שני מספרים קרובים בטווח
+function digitCards(correct, min, max) {
+  const near = [];
+  for (let d = Math.max(min, correct - 3); d <= Math.min(max, correct + 3); d++) if (d !== correct) near.push(d);
+  const digits = shuffle([correct, ...shuffle(near).slice(0, 2)]);
+  return { kind: 'digit', digits, correctIndex: digits.indexOf(correct) };
 }
 
 // 3 כרטיסי תשובה: הנכון + שני מסיחים קרובים (±1/±2), בלי כפילויות

@@ -39,10 +39,10 @@ export function examPassed(profile, worldN, curriculumId) {
   return (examRecord(profile, examId(worldN))?.best || 0) >= cfg.pass;
 }
 
-// המבחן הגדול נפתח אחרי שעוברים את כל מבחני העולמות
+// המבחן הגדול נפתח אחרי שעוברים את כל מבחני העולמות (בלי עולמות התוספת)
 export function finalExamUnlocked(profile, curriculumId) {
   const cur = getCurriculum(curriculumId);
-  return !!examConfig(curriculumId) && cur.worlds.every(w => examPassed(profile, w.n, curriculumId));
+  return !!examConfig(curriculumId) && cur.worlds.filter(w => !w.extra).every(w => examPassed(profile, w.n, curriculumId));
 }
 
 // ציון → תיאור וסמל
@@ -58,18 +58,26 @@ export function scoreBand(score) {
 export function isLevelUnlocked(profile, level, curriculumId) {
   const levels = getCurriculum(curriculumId).levels;
   const idx = levels.findIndex(l => l.id === level.id);
-  if (idx === 0) return true;
   const prev = levels[idx - 1];
-  if ((profile.levels[prev.id]?.stars || 0) === 0) return false;
-  // השלב הראשון בעולם חדש נפתח רק אחרי שעוברים את מבחן העולם הקודם
-  if (prev.world !== level.world) return isWorldUnlocked(profile, level.world, curriculumId);
-  return true;
+  // השלב הראשון בעולם נפתח כשהעולם נפתח; השאר — אחרי השלב הקודם
+  if (!prev || prev.world !== level.world) return isWorldUnlocked(profile, level.world, curriculumId);
+  return (profile.levels[prev.id]?.stars || 0) > 0;
+}
+
+// העולם שצריך לסיים כדי לפתוח את העולם הזה (ברירת מחדל: הקודם ברשימה)
+export function requiredWorld(worldN, curriculumId) {
+  const w = getCurriculum(curriculumId).worlds.find(x => x.n === worldN);
+  return w?.requires ?? worldN - 1;
+}
+
+// עולם "גמור": כל השלבים הושלמו והמבחן (אם יש) עבר. פותח גם אזור חדש באי
+export function isWorldComplete(profile, worldN, curriculumId) {
+  return examUnlocked(profile, worldN, curriculumId) && examPassed(profile, worldN, curriculumId);
 }
 
 export function isWorldUnlocked(profile, worldN, curriculumId) {
   if (worldN === 1) return true;
-  const prevDone = worldLevels(curriculumId, worldN - 1).every(l => (profile.levels[l.id]?.stars || 0) > 0);
-  return prevDone && examPassed(profile, worldN - 1, curriculumId);
+  return isWorldComplete(profile, requiredWorld(worldN, curriculumId), curriculumId);
 }
 
 // ===== מדדי שליטה — הבסיס לדוח ולתרגול המומלץ =====
@@ -156,9 +164,30 @@ export function strengthsAndWeaknesses(profile, curriculumId, count = 3) {
 }
 
 // ===== החלת תוצאות סבב =====
+// extra.weak = השלב היה "תרגול מומלץ" בגלל חולשה כשהסבב התחיל
 export function applyRound(profileId, levelId, stars, correctCount, bestStreakInRound, extra) {
+  const today = new Date().toDateString();
+  const playedToday = storage.getProfile(profileId).rounds
+    .filter(r => r.levelId === levelId && new Date(r.date).toDateString() === today).length;
   const lvl = storage.recordRound(profileId, levelId, stars, correctCount, bestStreakInRound, extra);
-  return { stars: lvl.stars, attempts: lvl.attempts, totalStars: storage.getProfile(profileId).totals.stars };
+  const reward = roundBlocks({ right: extra.total - extra.missed, stars, weak: extra.weak, playedToday });
+  storage.addIslandReward(profileId, reward.blocks, ISLAND.msPerRound, ISLAND.maxMs);
+  return { stars: lvl.stars, attempts: lvl.attempts, totalStars: storage.getProfile(profileId).totals.stars, ...reward };
+}
+
+// ===== אבני בנייה וזמן באי =====
+export const ISLAND = {
+  msPerRound: 3 * 60000,  // כל סבב תרגול פותח 3 דקות באי
+  msPerExam: 5 * 60000,
+  maxMs: 10 * 60000,      // אי אפשר לצבור יותר מ-10 דקות
+};
+
+// אבן לכל תשובה נכונה בניסיון ראשון, +3 על שלושה כוכבים, +5 על תרגול נושא חלש.
+// מהסבב השלישי באותו שלב באותו יום — חצי, כדי שלא ישתלם לחזור רק על הקל
+export function roundBlocks({ right, stars, weak, playedToday }) {
+  const full = right + (stars === 3 ? 3 : 0) + (weak ? 5 : 0);
+  const repeated = playedToday >= 2;
+  return { blocks: repeated ? Math.ceil(full / 2) : full, weakBonus: !!weak, repeated };
 }
 
 // ===== החלת תוצאות מבחן =====
@@ -166,6 +195,9 @@ export function applyExam(profileId, id, { correct, total, ms }, curriculumId) {
   const cfg = examConfig(curriculumId);
   const score = Math.round((correct / total) * 100);
   const passed = score >= cfg.pass;
+  const firstPass = passed && (examRecord(storage.getProfile(profileId), id)?.best || 0) < cfg.pass;
   const rec = storage.recordExam(profileId, id, { score, correct, total, ms });
-  return { score, passed, best: rec.best, attempts: rec.attempts, isBest: score >= rec.best };
+  const blocks = correct + (firstPass ? 20 : 0);
+  storage.addIslandReward(profileId, blocks, ISLAND.msPerExam, ISLAND.maxMs);
+  return { score, passed, firstPass, blocks, best: rec.best, attempts: rec.attempts, isBest: score >= rec.best };
 }

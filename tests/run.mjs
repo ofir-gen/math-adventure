@@ -24,7 +24,8 @@ for (const w of noyaWorlds) {
   const wl = noyaLevels.filter(l => l.world === w.n);
   report(`exam:${w.n}`, `מבחן ${w.name}`, checkExam(wl, noyaMeta.exam.questions));
 }
-report('exam:final', 'המבחן הגדול', checkExam(noyaLevels, noyaMeta.exam.finalQuestions));
+const coreWorlds = new Set(noyaWorlds.filter(w => !w.extra).map(w => w.n));
+report('exam:final', 'המבחן הגדול', checkExam(noyaLevels.filter(l => coreWorlds.has(l.world)), noyaMeta.exam.finalQuestions));
 
 console.log('\n== אלין ==');
 for (const level of alinLevels) report(level.id, level.title, checkLevel(level, N));

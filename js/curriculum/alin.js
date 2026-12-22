@@ -1,10 +1,11 @@
-// הקוריקולום של אלין — 18 שלבים, 3 עולמות, הכל ציורי: בלי קריאת ספרות
+// הקוריקולום של אלין — 54 שלבים, 9 עולמות: ציורי לגיל הגן, ושני עולמות הכנה לכיתה א'
 // type: count | tapN | compareMore | compareLess | matchSame | sameOrNot |
 //       visualAdd | visualSub | oneMore   (או types: [...] לשלבי בוס)
 // layout: row | scatter | rows5
 // כרטיסי תשובה: ספרה גדולה + נקודות לספירה; digitsOnly: ספרה בלבד (שלבים אחרונים)
 
-export const meta = { id: 'alin', questionsPerRound: 8, grade: 'גיל הגן' };
+// lenient: הקראה אוטומטית של כל שאלה, ותמיד לפחות כוכב אחד
+export const meta = { id: 'alin', questionsPerRound: 8, grade: 'לקראת כיתה א׳', lenient: true };
 
 export const worlds = [
   { n: 1, name: 'גן החיות', icon: '🦁', theme: 'zoo' },
@@ -14,6 +15,9 @@ export const worlds = [
   { n: 5, name: 'ארץ הצורות', icon: '🔷', theme: 'shapes' },
   { n: 6, name: 'עיר המספרים', icon: '🔢', theme: 'numbers' },
   { n: 7, name: 'ארץ הגדלים', icon: '🐘', theme: 'savanna' },
+  // הכנה לכיתה א' — נפתחים אחרי העולם שב-requires
+  { n: 8, name: 'גן העשר', icon: '🔟', theme: 'garden', extra: true, requires: 3 },
+  { n: 9, name: 'רכבת העשרים', icon: '🚂', theme: 'rainbow', extra: true, requires: 8 },
 ];
 
 // name = שם רבים לתצוגה; tn = אותו שם מנוקד להקראה (TTS מבטא מנוקד הרבה יותר נכון);
@@ -122,4 +126,23 @@ export const levels = [
   { id: 'a40', world: 7, title: 'מי הכי קטן?', type: 'sizeSmall', count: 3, questions: Q },
   { id: 'a41', world: 7, title: 'גדול וקטן', types: ['sizeBig', 'sizeSmall'], count: 3, questions: Q },
   { id: 'a42', world: 7, title: 'שלב הבוס! 👑', types: ['sizeBig', 'sizeSmall'], count: 3, questions: Q },
+
+  // ===== עולם 8: גן העשר — חיבור וחיסור עד 10 =====
+  { id: 'a43', world: 8, title: 'ביחד עד 10', type: 'visualAdd', pool: 'garden', total: { min: 5, max: 10 }, questions: Q },
+  { id: 'a44', world: 8, title: 'כמה נשארו מ-10?', type: 'visualSub', pool: 'farm',
+    start: { min: 5, max: 10 }, remove: { min: 1, max: 5 }, questions: Q },
+  { id: 'a45', world: 8, title: 'כמה חסר לעשר?', type: 'toTen', range: { min: 1, max: 9 }, questions: Q },
+  { id: 'a46', world: 8, title: 'תרגילים עם מספרים', type: 'numEq', ops: ['add', 'sub'], total: { max: 10 }, questions: Q },
+  { id: 'a47', world: 8, title: 'איזה מספר גדול יותר?', type: 'numCompare', range: { min: 0, max: 10 }, questions: Q },
+  { id: 'a48', world: 8, title: 'שלב הבוס! 👑', types: ['visualAdd', 'toTen', 'numEq', 'numCompare'], pool: 'zoo',
+    total: { min: 5, max: 10 }, ops: ['add', 'sub'], range: { min: 1, max: 9 }, questions: Q },
+
+  // ===== עולם 9: רכבת העשרים — מספרים עד 20, כפול וחצי =====
+  { id: 'a49', world: 9, title: 'עשר ועוד', type: 'tenFrame', range: { min: 11, max: 20 }, questions: Q },
+  { id: 'a50', world: 9, title: 'איזה מספר שמעת?', type: 'digitFind', range: { min: 10, max: 20 }, cardMin: 10, cardMax: 20, questions: Q },
+  { id: 'a51', world: 9, title: 'מה בא אחרי? מה לפני?', type: 'numNext', range: { min: 1, max: 20 }, questions: Q },
+  { id: 'a52', world: 9, title: 'פעמיים אותו מספר', type: 'double', pool: 'garden', range: { min: 1, max: 5 }, questions: Q },
+  { id: 'a53', world: 9, title: 'חצי של קבוצה', type: 'half', pool: 'garden', range: { min: 1, max: 5 }, questions: Q },
+  { id: 'a54', world: 9, title: 'שלב הבוס! 👑', types: ['tenFrame', 'numNext', 'double', 'half'], pool: 'farm',
+    range: { min: 1, max: 5 }, frameRange: { min: 11, max: 20 }, nextRange: { min: 1, max: 20 }, questions: Q },
 ];

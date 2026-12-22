@@ -61,7 +61,7 @@ export function report(container, ctx, params = {}) {
     <span class="fe-main"><span class="fe-name">המבחן הגדול</span>
     <span class="fe-sub">${finalOpen
       ? (finalRec ? `הציון הטוב ביותר: ${finalRec.best} · ${cfg.finalQuestions} שאלות מכל העולמות` : `${cfg.finalQuestions} שאלות מכל העולמות — מוכנה?`)
-      : 'נפתח אחרי שעוברים את כל מבחני העולמות'}</span></span>
+      : `נפתח אחרי שעוברים את ${cur.worlds.filter(w => !w.extra).length} המבחנים הראשונים`}</span></span>
     <span class="fe-score">${finalRec ? finalRec.best : finalOpen ? '✏️' : '🔒'}</span>`;
   finalCard.addEventListener('click', () => {
     if (!finalOpen) { sfx.wrong(); speak('הַמִּבְחָן הַגָּדוֹל נִפְתָּח אַחֲרֵי שֶׁעוֹבְרִים אֶת כָּל מִבְחֲנֵי הָעוֹלָמוֹת'); return; }
