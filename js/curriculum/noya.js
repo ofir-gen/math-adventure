@@ -1,4 +1,4 @@
-// הקוריקולום של נויה — כיתה ג': 60 שלבים ב-10 עולמות + מבחן בסוף כל עולם
+// הקוריקולום של נויה — כיתה ג': 72 שלבים ב-12 עולמות + מבחן בסוף כל עולם
 // נושאים: מספרים עד 1000, חיבור וחיסור עד 1000, לוח הכפל, חילוק (גם עם שארית),
 // כפל וחילוק גדולים, סדר פעולות, שברים, זמן ומידות, גיאומטריה ובעיות מילוליות.
 //
@@ -11,6 +11,10 @@
 //   compose                                — פירוק לפי מבנה עשרוני (300+40+7) / חלק חסר
 //   compare                                — <, >, = בין שני מספרים
 //   evenOdd                                — זוגי / אי-זוגי
+//   vertical                               — חיבור/חיסור במאונך (sign: add | sub), הקלדה מהאחדות שמאלה
+//   chart | table                          — קריאת דיאגרמת עמודות / טבלה: asks=[...]
+//   balance                                — שוויון עם חיבור בשני הצדדים (8+?=5+7)
+//   riddle                                 — חידות מספרים: kinds=[digitSum | reverse | multiple]
 //   round                                  — עיגול, to=[10,100]
 //   sequence                               — סדרה עם דילוג קבוע: steps, dir
 //   orderOps                               — סדר פעולות: forms=[...]
@@ -40,6 +44,9 @@ export const worlds = [
   { n: 8, name: 'עיר הזמן והמידות', icon: '⏰', theme: 'story' },
   { n: 9, name: 'ארץ הצורות', icon: '📐', theme: 'shapes' },
   { n: 10, name: 'ארמון הסיפורים', icon: '📚', theme: 'palace' },
+  // עולמות נוספים (extra): נפתחים אחרי מבחן העולם שב-requires, ולא נדרשים למבחן הגדול
+  { n: 11, name: 'הר האלפים', icon: '🏔️', theme: 'mountain', extra: true, requires: 2 },
+  { n: 12, name: 'מעבדת החשיבה', icon: '🔬', theme: 'forest', extra: true, requires: 3 },
 ];
 
 const Q = 10;
@@ -145,6 +152,28 @@ const g60 = { id: 'g60', world: 10, title: 'הבוס הגדול! 👑', op: 'wor
   stories: ['mulStory', 'divStory', 'price', 'change', 'bigAdd', 'bigSub', 'compare', 'mulTwoStep', 'twoStep', 'divTwoStep', 'remStory', 'weekStory', 'timeStory'],
   result: { max: 1000 }, questions: Q };
 
+// ===== עולם 11: הר האלפים — מספרים עד 10,000 (נפתח אחרי מבחן עולם 2) =====
+const g61 = { id: 'g61', world: 11, title: 'אלפים, מאות, עשרות ואחדות', op: 'placeValue', variants: ['digit', 'value'],
+  range: { min: 1000, max: 9999 }, questions: Q };
+const g62 = { id: 'g62', world: 11, title: 'פירוק מספר גדול', op: 'compose',
+  range: { min: 1000, max: 9999 }, questions: Q };
+const g63 = { id: 'g63', world: 11, title: 'איזה מספר גדול יותר?', op: 'compare',
+  range: { min: 1000, max: 9999 }, questions: Q };
+const g64 = { id: 'g64', world: 11, title: 'עיגול עד אלפים', op: 'round', to: [10, 100, 1000],
+  range: { min: 1001, max: 9399 }, questions: Q };
+const g65 = { id: 'g65', world: 11, title: 'חיבור במאונך', op: 'vertical', sign: 'add',
+  a: { min: 135, max: 8500 }, b: { min: 125, max: 4900 }, result: { max: 9999 }, regroup: 'required', questions: Q };
+const g66 = { id: 'g66', world: 11, title: 'חיסור במאונך', op: 'vertical', sign: 'sub',
+  a: { min: 1200, max: 9999 }, b: { min: 125, max: 8900 }, result: { min: 100 }, regroup: 'required', questions: Q };
+
+// ===== עולם 12: מעבדת החשיבה — נתונים, שוויונות וחידות (נפתח אחרי מבחן עולם 3) =====
+const g67 = { id: 'g67', world: 12, title: 'זוגי או אי־זוגי?', op: 'evenOdd', range: { min: 1, max: 999 }, questions: Q };
+const g68 = { id: 'g68', world: 12, title: 'קוראים דיאגרמה', op: 'chart', asks: ['read', 'most'], questions: Q };
+const g69 = { id: 'g69', world: 12, title: 'משווים בדיאגרמה', op: 'chart', asks: ['diff', 'sum2'], questions: Q };
+const g70 = { id: 'g70', world: 12, title: 'קוראים טבלה', op: 'table', asks: ['read', 'rowSum', 'colDiff'], questions: Q };
+const g71 = { id: 'g71', world: 12, title: 'מאזניים — שני הצדדים שווים', op: 'balance', questions: Q };
+const g72 = { id: 'g72', world: 12, title: 'חידות מספרים', op: 'riddle', kinds: ['digitSum', 'reverse', 'multiple'], questions: Q };
+
 export const levels = [
   g01, g02, g03, g04, g05, g06,
   g07, g08, g09, g10, g11, g12,
@@ -156,4 +185,6 @@ export const levels = [
   g43, g44, g45, g46, g47, g48,
   g49, g50, g51, g52, g53, g54,
   g55, g56, g57, g58, g59, g60,
+  g61, g62, g63, g64, g65, g66,
+  g67, g68, g69, g70, g71, g72,
 ];

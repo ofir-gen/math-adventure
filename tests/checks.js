@@ -311,6 +311,74 @@ function checkGrade3(level, q) {
       checkStoryAnswer(q);
       break;
     }
+    case 'vertical': {
+      const [answer] = checkKeypadAnswer(q);
+      const { a, b, sign } = q.vertical;
+      const want = sign === '+' ? a + b : a - b;
+      if (answer !== want) fail(`מאונך שגוי: ${a} ${sign} ${b} → ${answer}`);
+      if ((sign === '+') !== (level.sign === 'add')) fail(`סימן שגוי: ${sign}`);
+      if (!inRange(a, level.a) || !inRange(b, level.b)) fail(`מחוץ לטווח: ${a}, ${b}`);
+      if (r.max !== undefined && answer > r.max) fail(`תוצאה ${answer} > ${r.max}`);
+      if (r.min !== undefined && answer < r.min) fail(`תוצאה ${answer} < ${r.min}`);
+      const has = sign === '+' ? carries(a, b) : borrows(a, b);
+      if (level.regroup === 'required' && !has) fail(`חסרה המרה/פריטה: ${a} ${sign} ${b}`);
+      break;
+    }
+    case 'chart': {
+      const { labels, values, step } = q.display.chart;
+      if (!level.asks.includes(q.meta.ask)) fail(`שאלה ${q.meta.ask} לא ברשימה`);
+      if (labels.length !== values.length || new Set(values).size !== values.length) fail(`ערכים לא תקינים: ${values}`);
+      if (values.some(v => v <= 0 || v % step !== 0)) fail(`ערך לא על קו רשת: ${values} / ${step}`);
+      // מאתרים את התוויות לפי הטקסט שהילדה רואה, לא לפי meta
+      const named = labels.map((l, i) => ({ i, at: q.prompt.indexOf(l) })).filter(x => x.at >= 0).sort((x, y) => x.at - y.at).map(x => values[x.i]);
+      if (q.meta.ask === 'most') {
+        const words = checkCards(q, 'word');
+        const want = q.prompt.includes('הרבה') ? Math.max(...values) : Math.min(...values);
+        if (values[labels.indexOf(words[q.cards.correctIndex])] !== want) fail(`תשובה שגויה: ${words[q.cards.correctIndex]}`);
+        break;
+      }
+      const [answer] = checkKeypadAnswer(q);
+      const want = q.meta.ask === 'read' ? named[0] : q.meta.ask === 'sum2' ? named[0] + named[1] : named[0] - named[1];
+      if (named.length !== (q.meta.ask === 'read' ? 1 : 2)) fail(`תוויות בשאלה: ${q.prompt}`);
+      if (answer !== want || answer <= 0) fail(`דיאגרמה: ${q.prompt} → ${answer}, צריך ${want}`);
+      break;
+    }
+    case 'table': {
+      const [answer] = checkKeypadAnswer(q);
+      const { rows, cols, cells } = q.display.table;
+      if (!level.asks.includes(q.meta.ask)) fail(`שאלה ${q.meta.ask} לא ברשימה`);
+      const rs = rows.map((n, i) => ({ i, at: q.prompt.indexOf(n) })).filter(x => x.at >= 0).sort((x, y) => x.at - y.at).map(x => x.i);
+      const c = cols.findIndex(n => q.prompt.includes(n));
+      const want = q.meta.ask === 'read' ? cells[rs[0]][c]
+        : q.meta.ask === 'rowSum' ? cells[rs[0]].reduce((x, y) => x + y, 0)
+        : cells[rs[0]][c] - cells[rs[1]][c];
+      if (answer !== want || answer <= 0) fail(`טבלה: ${q.prompt} → ${answer}, צריך ${want}`);
+      break;
+    }
+    case 'balance': {
+      const [answer] = checkKeypadAnswer(q);
+      const full = q.parts.map(p => (p === '?' ? answer : p));
+      const e = full.indexOf('=');
+      if (evalParts(full.slice(0, e)) !== evalParts(full.slice(e + 1))) fail(`לא מאוזן: ${full.join(' ')}`);
+      if (answer < 1) fail(`תשובה ${answer}`);
+      break;
+    }
+    case 'riddle': {
+      const [answer] = checkKeypadAnswer(q);
+      const nums = q.story.match(/\d+/g).map(Number);
+      const { kind } = q.meta;
+      if (!level.kinds.includes(kind)) fail(`חידה ${kind} לא ברשימה`);
+      // סורקים את כל המספרים: חייב להיות פתרון אחד בלבד
+      const fits = {
+        digitSum: x => x >= 10 && x <= 99 && Math.floor(x / 10) === nums[0] && Math.floor(x / 10) + x % 10 === nums[1],
+        reverse: x => x * nums[0] + nums[1] === nums[2],
+        multiple: x => x > nums[0] && x < nums[1] && x % nums[2] === 0,
+      }[kind];
+      const sols = [];
+      for (let x = 0; x <= 999; x++) if (fits(x)) sols.push(x);
+      if (sols.length !== 1 || sols[0] !== answer) fail(`חידה: ${q.story} → ${answer}, פתרונות: ${sols}`);
+      break;
+    }
     default:
       fail(`op לא מוכר: ${level.op}`);
   }
@@ -360,6 +428,28 @@ function inRange(v, range) {
   return true;
 }
 
+// ===== הכנה לכיתה א': נכונות מתמטית לפי מה שמוצג על המסך =====
+function checkFirstGrade(q, correct, list) {
+  const type = q.meta?.type;
+  if (!type) return;
+  const d = q.display || {};
+  let want;
+  if (type === 'toTen') want = 10 - d.tenFrame.n;
+  else if (type === 'tenFrame') want = d.tenFrame.n;
+  else if (type === 'numEq') {
+    const [a, op, b] = d.eqText.split(' ');
+    want = op === '+' ? Number(a) + Number(b) : Number(a) - Number(b);
+    if (want > 10 || want < 0) fail(`מחוץ לטווח עד 10: ${d.eqText}`);
+  } else if (type === 'numCompare') want = q.prompt.includes('גדול') ? Math.max(...list) : Math.min(...list);
+  else if (type === 'numNext') {
+    const nums = d.sequence.filter(x => x !== '❓').map(Number);
+    want = d.sequence[0] === '❓' ? nums[0] - 1 : nums[nums.length - 1] + 1;
+  } else if (type === 'double') want = d.groups[0].count + d.groups[1].count;
+  else if (type === 'half') want = d.groups[0].count / 2;
+  else fail(`סוג לא נבדק: ${type}`);
+  if (correct !== want) fail(`${type}: סומן ${correct}, צריך ${want}`);
+}
+
 // ===== שלבי אלין: תקינות מבנה ותשובות =====
 function checkVisual(level, q) {
   if (q.mode === 'cards') {
@@ -367,8 +457,9 @@ function checkVisual(level, q) {
     const kind = q.cards.kind || 'count';
     const minCards = kind === 'emojiSize' ? 2 : 3;
     if (list.length < minCards) fail(`מעט כרטיסים: ${list.length}`);
-    if (kind === 'count' || kind === 'digit') { if (list.some(c => c < 0 || c > 12)) fail(`מספר לא תקין: ${list}`); }
+    if (kind === 'count' || kind === 'digit') { if (list.some(c => c < 0 || c > Math.max(12, (level.cardMax || 0), (level.frameRange || level.nextRange || level.range || {}).max + 1 || 0))) fail(`מספר לא תקין: ${list}`); }
     if (kind === 'emojiSize' && !q.cards.emoji) fail('אין אימוג׳י לגודל');
+    checkFirstGrade(q, list[q.cards.correctIndex], list);
   } else if (q.mode === 'tap') {
     if (q.target >= q.total) fail(`יעד ${q.target} >= סהכ ${q.total}`);
     if (q.total > 9) fail(`יותר מדי עצמים: ${q.total}`);

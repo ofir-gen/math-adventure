@@ -1,11 +1,11 @@
 // מסך התרגיל והמבחן: סבב שאלות, משוב, ומסך סיום עם כוכבים/ציון ותגמולים
 // params: { levelId } לתרגול, או { exam: <מספר עולם> | 'final' } למבחן
 import { el, groupEl, answerCardEl, numpadEl, starsHTML } from '../ui/components.js';
-import { clockSVG, fractionSVG, fractionHTML, polygonSVG, shapeSVG, gridSVG } from '../ui/math-svg.js';
+import { clockSVG, fractionSVG, fractionHTML, polygonSVG, shapeSVG, gridSVG, barChartSVG, tenFrameSVG, tableHTML } from '../ui/math-svg.js';
 import { confetti } from '../ui/confetti.js';
 import { generateRound, generateExam, answerText } from '../engine/generator.js';
-import { calcStars, applyRound, applyExam, examConfig, examId, examPassed, FINAL_EXAM, scoreBand, isLevelUnlocked } from '../engine/rewards.js';
-import { getCurriculum, levelById, worldLevels } from '../curriculum/index.js';
+import { calcStars, applyRound, applyExam, examConfig, examId, examPassed, FINAL_EXAM, scoreBand, isLevelUnlocked, isWorldUnlocked, isWorldComplete, recommendLevel } from '../engine/rewards.js';
+import { getCurriculum, levelById, worldLevels, coreLevels } from '../curriculum/index.js';
 import * as storage from '../storage.js';
 import { speak, sfx } from '../audio.js';
 
@@ -14,6 +14,9 @@ const PRAISE = ['כָּל הַכָּבוֹד!', 'מְעוּלֶה!', 'יוֹפִ
 const RETRY = ['נַסִּי שׁוּב!', 'כִּמְעַט!', 'עוֹד נִסָּיוֹן קָטָן!'];
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const fmtMs = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+
+// ספרות בתאים קבועים, כדי שהעמודות יתיישרו זו מתחת לזו
+const digitCells = v => String(v).split('').map(d => `<span class="v-cell">${d}</span>`).join('');
 
 export function exercise(container, ctx, params) {
   const profile = storage.getProfile(ctx.state.profileId);
@@ -27,12 +30,12 @@ export function exercise(container, ctx, params) {
   const isFinal = params.exam === 'final';
   let level = null, world, round, examTitle = '', mapWorld, currentExamId;
   if (isExam) {
-    const levels = isFinal ? cur.levels : worldLevels(curId, params.exam);
+    const levels = isFinal ? coreLevels(curId) : worldLevels(curId, params.exam);
     const count = isFinal ? examCfg.finalQuestions : examCfg.questions;
     round = generateExam(levels, count);
-    world = isFinal ? cur.worlds[cur.worlds.length - 1] : cur.worlds.find(w => w.n === params.exam);
+    world = isFinal ? cur.worlds.filter(w => !w.extra).at(-1) : cur.worlds.find(w => w.n === params.exam);
     examTitle = isFinal ? 'המבחן הגדול 🏆' : `מבחן: ${world.name}`;
-    mapWorld = isFinal ? cur.worlds.length : params.exam;
+    mapWorld = world.n;
     currentExamId = isFinal ? FINAL_EXAM : examId(params.exam);
   } else {
     level = levelById(curId, params.levelId);
@@ -41,6 +44,13 @@ export function exercise(container, ctx, params) {
     mapWorld = level.world;
   }
   document.body.dataset.theme = world.theme;
+
+  // נבדק לפני שהתשובות משנות את הנתונים: האם זה תרגול של נושא חלש (בונוס אבני בנייה)
+  const recAtStart = recommendLevel(profile, curId);
+  const isWeakPractice = !isExam && recAtStart?.reason === 'weak' && recAtStart.level.id === level.id;
+  const openWorlds = () => cur.worlds.filter(w => isWorldUnlocked(profile, w.n, curId)).map(w => w.n);
+  const openBefore = openWorlds();
+  const completeBefore = isWorldComplete(profile, world.n, curId);
 
   const state = {
     qIndex: 0,
@@ -70,7 +80,7 @@ export function exercise(container, ctx, params) {
       <ul class="exam-rules">
         <li>✏️ ${round.length} שאלות מכל מה שלמדת ${isFinal ? 'בכל העולמות' : 'בעולם הזה'}</li>
         <li>☝️ תשובה אחת לכל שאלה — בלי ניסיון נוסף</li>
-        <li>🎓 ציון ${examCfg.pass} ומעלה = עוברים${isFinal ? '!' : ' ופותחים את העולם הבא!'}</li>
+        <li>🎓 ציון ${examCfg.pass} ומעלה = עוברים${isFinal ? '!' : ' ומקבלים אזור חדש באי!'}</li>
         <li>⏱️ אין הגבלת זמן — חשבי בנחת</li>
       </ul>`;
     const actions = el('div', 'actions');
@@ -182,6 +192,16 @@ export function exercise(container, ctx, params) {
       }
       qArea.appendChild(eqEl);
       shakeEl = eqEl;
+    } else if (q.vertical) {
+      // חיבור/חיסור במאונך — הספרות נכנסות מימין לשמאל, כמו בפתרון במחברת
+      const { a, b, sign } = q.vertical;
+      const box = el('div', 'vertical-box pop-in');
+      box.append(el('div', 'v-row', digitCells(a)), el('div', 'v-row', `<span class="v-sign">${sign}</span>${digitCells(b)}`));
+      const slotEl = el('div', 'v-row v-answer');
+      box.appendChild(slotEl);
+      qArea.appendChild(box);
+      slots.push(slotEl);
+      shakeEl = box;
     } else {
       // בעיה מילולית / תצוגה (מספר גדול, צורה, שעון) + תיבת תשובה
       if (q.story) {
@@ -207,7 +227,12 @@ export function exercise(container, ctx, params) {
       active = i;
       slots.forEach((s, j) => s.classList.toggle('active', slots.length > 1 && j === i));
     };
-    const render = () => slots.forEach((s, i) => { s.textContent = inputs[i] || '?'; });
+    const show = (i, text) => {
+      if (q.vertical) slots[i].innerHTML = digitCells(text || '?');
+      else slots[i].textContent = text || '?';
+    };
+    const render = () => slots.forEach((s, i) => show(i, inputs[i]));
+    render();
     slots.forEach((s, i) => s.addEventListener('click', () => { if (!state.locked) { setActive(i); sfx.tap(); } }));
     setActive(0);
 
@@ -216,12 +241,12 @@ export function exercise(container, ctx, params) {
       onDigit: d => {
         if (state.locked || inputs[active].length >= 4) return;
         sfx.tap();
-        inputs[active] += d;
+        inputs[active] = q.vertical ? d + inputs[active] : inputs[active] + d;
         render();
       },
       onDelete: () => {
         if (state.locked) return;
-        inputs[active] = inputs[active].slice(0, -1);
+        inputs[active] = q.vertical ? inputs[active].slice(1) : inputs[active].slice(0, -1);
         render();
       },
       onConfirm: () => {
@@ -233,7 +258,7 @@ export function exercise(container, ctx, params) {
         onWrong();
         if (isExam) {
           // במבחן: חושפים את התשובה הנכונה
-          slots.forEach((s, i) => { s.textContent = String(answers[i]); s.classList.add('reveal'); });
+          slots.forEach((s, i) => { show(i, String(answers[i])); s.classList.add('reveal'); });
           return;
         }
         shakeEl.classList.add('shake');
@@ -376,6 +401,10 @@ export function exercise(container, ctx, params) {
 
   // תצוגת השאלה: מספר גדול / השוואה / רצף / שעון / שבר / צורה / רשת / קבוצות
   function displayEl(display) {
+    if (display.chart) return el('div', 'sample-box chart-box', barChartSVG(display.chart));
+    if (display.table) return el('div', 'sample-box', tableHTML(display.table));
+    if (display.tenFrame) return el('div', 'sample-box', tenFrameSVG(display.tenFrame.n, display.tenFrame.frames));
+    if (display.eqText) return el('div', 'sample-box eq-text', display.eqText);
     if (display.compare) {
       const [a, b] = display.compare;
       return el('div', 'compare-box', `<span>${a}</span><span class="cmp-slot">?</span><span>${b}</span>`);
@@ -484,6 +513,7 @@ export function exercise(container, ctx, params) {
   }
 
   function advance() {
+    if (!screen.isConnected) return; // יצאו מהמסך בזמן המשוב
     state.qIndex += 1;
     if (state.qIndex >= round.length) (isExam ? showExamResults : showResults)();
     else renderQuestion();
@@ -495,11 +525,33 @@ export function exercise(container, ctx, params) {
     setTimeout(() => t.remove(), cls ? 1650 : 900);
   }
 
+  // ===== תגמולים לאי =====
+  function rewardEl(blocks, note) {
+    return el('div', 'reward-pop', `<span class="remoji">🧱</span><span>קיבלת ${blocks} אבני בנייה וזמן באי!${note ? `<small>${note}</small>` : ''}</span>`);
+  }
+
+  // עולמות ואזורים באי שנפתחו עכשיו
+  function addUnlocks(res) {
+    if (!completeBefore && isWorldComplete(profile, world.n, curId) && !isFinal) {
+      res.appendChild(el('div', 'reward-pop', `<span class="remoji">🏝️</span> אזור חדש נפתח באי שלך: ${world.name}`));
+    }
+    for (const n of openWorlds().filter(x => !openBefore.includes(x))) {
+      const w = cur.worlds.find(x => x.n === n);
+      res.appendChild(el('div', 'reward-pop', `<span class="remoji">${w.icon}</span> עולם חדש נפתח: ${w.name}`));
+    }
+  }
+
+  function islandBtn() {
+    const b = el('button', 'btn island-btn', '🏝️ לאי שלי');
+    b.addEventListener('click', () => { sfx.tap(); ctx.navigate('island'); });
+    return b;
+  }
+
   // ===== מסך סיום — תרגול =====
   function showResults() {
     const stars = calcStars(state.missed, curId);
     const ms = Date.now() - state.startTime;
-    applyRound(ctx.state.profileId, level.id, stars, state.correct, state.bestStreak, { missed: state.missed, total: round.length, ms });
+    const reward = applyRound(ctx.state.profileId, level.id, stars, state.correct, state.bestStreak, { missed: state.missed, total: round.length, ms, weak: isWeakPractice });
     const updated = storage.getProfile(ctx.state.profileId);
 
     screen.innerHTML = '';
@@ -527,6 +579,10 @@ export function exercise(container, ctx, params) {
     res.appendChild(el('div', 'exam-summary',
       `<b>${round.length - state.missed}</b> מתוך <b>${round.length}</b> נכון בניסיון ראשון &nbsp;·&nbsp; ⏱️ ${fmtMs(ms)}`));
 
+    res.appendChild(rewardEl(reward.blocks, reward.weakBonus ? 'כולל בונוס על נושא שמתחזקים בו!'
+      : reward.repeated ? 'בשלב אחר מקבלים יותר' : ''));
+    addUnlocks(res);
+
     // מה הלאה: השלב הבא / המבחן של העולם
     const idx = cur.levels.findIndex(l => l.id === level.id);
     const nextLevel = cur.levels[idx + 1];
@@ -553,7 +609,7 @@ export function exercise(container, ctx, params) {
     }
     const toList = el('button', 'btn', '📋 לרשימה');
     toList.addEventListener('click', () => ctx.navigate('levels', { world: level.world }));
-    actions.appendChild(toList);
+    actions.append(islandBtn(), toList);
     res.appendChild(actions);
 
     container.innerHTML = '';
@@ -582,7 +638,7 @@ export function exercise(container, ctx, params) {
     if (result.passed) {
       sfx.fanfare();
       confetti();
-      res.appendChild(el('div', 'reward-pop', `<span class="remoji">🎓</span> ${isFinal ? 'עברת את המבחן הגדול! את אלופת החשבון!' : 'עברת את המבחן! העולם הבא נפתח'}`));
+      res.appendChild(el('div', 'reward-pop', `<span class="remoji">🎓</span> ${isFinal ? 'עברת את המבחן הגדול! את אלופת החשבון!' : 'עברת את המבחן!'}`));
       speak(`כָּל הַכָּבוֹד ${spokenName}! קִבַּלְתְּ ${result.score} וְעָבַרְתְּ אֶת הַמִּבְחָן!`);
     } else {
       res.appendChild(el('div', 'reward-pop', `<span class="remoji">💪</span> צריך ${examConfig(curId).pass} כדי לעבור. תרגלי עוד קצת ונסי שוב!`));
@@ -592,6 +648,9 @@ export function exercise(container, ctx, params) {
       res.appendChild(el('div', 'reward-pop', `<span class="remoji">🥇</span> שיא חדש!`));
     }
 
+    res.appendChild(rewardEl(result.blocks, result.firstPass ? 'כולל בונוס על מעבר המבחן!' : ''));
+    addUnlocks(res);
+
     const actions = el('div', 'actions');
     const again = el('button', 'btn primary', '🔄 שוב');
     again.addEventListener('click', () => ctx.navigate('exercise', { exam: params.exam }));
@@ -599,7 +658,7 @@ export function exercise(container, ctx, params) {
     toReport.addEventListener('click', () => ctx.navigate('report', { fromWorld: mapWorld }));
     const toList = el('button', 'btn', '📋 לרשימה');
     toList.addEventListener('click', () => ctx.navigate('levels', { world: mapWorld }));
-    actions.append(again, toReport, toList);
+    actions.append(again, islandBtn(), toReport, toList);
     res.appendChild(actions);
 
     container.innerHTML = '';
