@@ -699,7 +699,7 @@ button {
 .report-head {
   display: flex;
   gap: 10px;
-  width: min(560px, 94vw);
+  width: min(560px, 100%);
 }
 .report-stat {
   flex: 1;
@@ -716,7 +716,7 @@ button {
 .report-stat .rs-num small { font-size: 1rem; color: #8a7ab0; }
 .report-stat .rs-lbl { font-size: 0.85rem; font-weight: 700; }
 .report-row {
-  width: min(560px, 94vw);
+  width: min(560px, 100%);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -754,7 +754,7 @@ button {
 .r-score.fail { background: #f5854a; }
 .r-score.none { background: rgba(124,77,204,0.15); }
 .final-exam {
-  width: min(560px, 94vw);
+  width: min(560px, 100%);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -852,7 +852,7 @@ button {
 .levels-actions { display: flex; gap: 10px; }
 .levels-actions .btn { font-size: 1.05rem; padding: 10px 18px; }
 .rec-card {
-  width: min(640px, 94vw);
+  width: min(640px, 100%);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -872,7 +872,7 @@ button {
 .rec-card .rec-title { font-size: 1.15rem; font-weight: 900; }
 .rec-card .rec-sub { font-size: 0.9rem; font-weight: 700; opacity: 0.85; }
 .rec-card .rec-go { font-size: 1.4rem; font-weight: 900; transform: scaleX(-1); }
-.world-section { width: min(640px, 94vw); display: flex; flex-direction: column; gap: 8px; }
+.world-section { width: min(640px, 100%); display: flex; flex-direction: column; gap: 8px; }
 .world-section.locked { opacity: 0.7; }
 .world-head, .rep-world-head {
   display: flex;
@@ -956,7 +956,7 @@ button {
   font-size: 1.05rem;
 }
 .tab.active { background: var(--card); color: var(--purple-dark); box-shadow: var(--shadow); }
-.report-scroll.wide > * { width: min(680px, 94vw); }
+.report-scroll.wide > * { width: min(680px, 100%); }
 .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .kpi {
   background: var(--card);
@@ -1134,4 +1134,41 @@ body[data-theme="island3d"] #app { max-width: none; }
   .island-screen .topbar .title { font-size: 1.05rem; }
   .island-status span { padding: 7px 9px; font-size: 0.9rem; }
   .island-zoom { top: 92px; }
+}
+
+/* ===== חיית מחמד ופארק ===== */
+.rec-hearts { background: rgba(255,255,255,0.85); color: #c2334d; border-radius: 14px; padding: 4px 10px; font-weight: 900; white-space: nowrap; }
+.reward-pop.pet-up { background: linear-gradient(135deg, #fff0b8, #ffd0dd); }
+.island-side { position: absolute; inset-inline-start: 12px; top: 58px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.island-side .btn { font-size: 1rem; padding: 10px 14px; }
+.pet-info { display: flex; flex-direction: column; gap: 3px; min-width: 150px; }
+.pet-info small { font-weight: 700; color: #6c5a94; }
+.pet-bar { height: 9px; border-radius: 5px; background: #ffe1e8; overflow: hidden; }
+.pet-bar div { height: 100%; background: #ff6f91; border-radius: 5px; }
+.island-panel .btn.primary { background: var(--gold); }
+.pet-form { display: flex; gap: 8px; }
+.pet-form input { font: inherit; font-weight: 800; font-size: 1.1rem; border: 3px solid var(--gold); border-radius: 14px; padding: 8px 12px; width: 180px; user-select: text; -webkit-user-select: text; }
+.egg-picker { position: absolute; inset: 0; background: rgba(20, 60, 90, 0.6); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 16px; z-index: 2; }
+.egg-picker .io-title { font-size: 1.9rem; font-weight: 900; }
+.egg-picker .io-text { font-size: 1.1rem; font-weight: 700; max-width: 400px; line-height: 1.5; }
+.egg-row { display: flex; gap: 14px; }
+.egg-btn { background: none; padding: 6px; }
+.egg-btn:active { transform: scale(0.92); }
+.egg-btn svg { max-width: 25vw; height: auto; filter: drop-shadow(0 5px 8px rgba(0,0,0,0.3)); }
+.park-card { background: var(--card); color: var(--text); border-radius: 20px; box-shadow: var(--shadow); padding: 12px 16px; margin-top: 10px; width: min(680px, 100%); align-self: center; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.pc-title { font-weight: 900; font-size: 1.15rem; }
+.pc-title small { font-weight: 700; color: #6c5a94; font-size: 0.85rem; }
+.pc-bar { display: flex; height: 16px; border-radius: 8px; background: #eee6fb; overflow: hidden; gap: 2px; }
+.pc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.88rem; font-weight: 700; }
+.pc-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-inline-end: 5px; vertical-align: -1px; }
+.pc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-actions .btn { font-size: 1rem; padding: 10px 16px; box-shadow: none; }
+.btn:disabled { opacity: 0.4; }
+.pc-empty { font-weight: 700; color: #6c5a94; }
+.island-screen.over .park-card { opacity: 0.5; pointer-events: none; }
+@media (max-width: 480px) {
+  .island-side { top: 92px; }
+  .island-side .btn { font-size: 0.9rem; padding: 8px 11px; }
+  .park-card { padding: 9px 12px; gap: 6px; }
+  .pc-title { font-size: 1rem; }
 }

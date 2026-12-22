@@ -1,6 +1,6 @@
 // service worker: קדם-אחסון של כל קבצי המשחק — עובד אופליין לגמרי.
 // בכל עדכון לאפליקציה יש להעלות את מספר הגרסה כאן:
-const CACHE = 'math-adventure-v28';
+const CACHE = 'math-adventure-v29';
 
 const ASSETS = [
   './',
@@ -19,6 +19,8 @@ const ASSETS = [
   './js/screens/profileSelect.js',
   './js/screens/levels.js',
   './js/screens/island.js',
+  './js/screens/island-common.js',
+  './js/screens/park.js',
   './js/screens/exercise.js',
   './js/screens/report.js',
   './js/screens/parent.js',
@@ -26,7 +28,10 @@ const ASSETS = [
   './js/ui/components.js',
   './js/ui/confetti.js',
   './js/ui/math-svg.js',
+  './js/ui/stage3d.js',
   './js/ui/island-view.js',
+  './js/ui/pet-view.js',
+  './js/ui/park-view.js',
   './js/ui/island-models.js',
   './js/vendor/three.js',
   './icons/icon-192.png',

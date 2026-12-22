@@ -6,6 +6,7 @@ import { confetti } from '../ui/confetti.js';
 import { generateRound, generateExam, answerText } from '../engine/generator.js';
 import { calcStars, applyRound, applyExam, examConfig, examId, examPassed, FINAL_EXAM, scoreBand, isLevelUnlocked, isWorldUnlocked, isWorldComplete, recommendLevel } from '../engine/rewards.js';
 import { getCurriculum, levelById, worldLevels, coreLevels } from '../curriculum/index.js';
+import { petName } from '../engine/islandCatalog.js';
 import * as storage from '../storage.js';
 import { speak, sfx } from '../audio.js';
 
@@ -47,7 +48,8 @@ export function exercise(container, ctx, params) {
 
   // נבדק לפני שהתשובות משנות את הנתונים: האם זה תרגול של נושא חלש (בונוס אבני בנייה)
   const recAtStart = recommendLevel(profile, curId);
-  const isWeakPractice = !isExam && recAtStart?.reason === 'weak' && recAtStart.level.id === level.id;
+  const isRecommended = !isExam && recAtStart?.level.id === level.id;
+  const isWeakPractice = isRecommended && recAtStart.reason === 'weak';
   const openWorlds = () => cur.worlds.filter(w => isWorldUnlocked(profile, w.n, curId)).map(w => w.n);
   const openBefore = openWorlds();
   const completeBefore = isWorldComplete(profile, world.n, curId);
@@ -530,6 +532,15 @@ export function exercise(container, ctx, params) {
     return el('div', 'reward-pop', `<span class="remoji">🧱</span><span>קיבלת ${blocks} אבני בנייה וזמן באי!${note ? `<small>${note}</small>` : ''}</span>`);
   }
 
+  // חיית המחמד אכלה: לבבות, ובקיעה או גדילה אם עברה שלב
+  function petEl({ hearts, from, level: lvl }) {
+    const name = petName(storage.getProfile(ctx.state.profileId).pet);
+    const pop = el('div', `reward-pop ${lvl > from ? 'pet-up' : ''}`, `<span class="remoji">${lvl > from ? (from ? '🎉' : '🐣') : '❤️'}</span><span></span>`);
+    // השם נכתב על ידי הילדה — רק כטקסט
+    pop.lastChild.textContent = lvl > from ? (from ? `${name}: שלב חדש! בואי לראות באי` : 'הביצה בקעה! בואי לראות מי יצא') : `+${hearts} ❤️ · ${name}`;
+    return pop;
+  }
+
   // עולמות ואזורים באי שנפתחו עכשיו
   function addUnlocks(res) {
     if (!completeBefore && isWorldComplete(profile, world.n, curId) && !isFinal) {
@@ -551,7 +562,7 @@ export function exercise(container, ctx, params) {
   function showResults() {
     const stars = calcStars(state.missed, curId);
     const ms = Date.now() - state.startTime;
-    const reward = applyRound(ctx.state.profileId, level.id, stars, state.correct, state.bestStreak, { missed: state.missed, total: round.length, ms, weak: isWeakPractice });
+    const reward = applyRound(ctx.state.profileId, level.id, stars, state.correct, state.bestStreak, { missed: state.missed, total: round.length, ms, weak: isWeakPractice, recommended: isRecommended });
     const updated = storage.getProfile(ctx.state.profileId);
 
     screen.innerHTML = '';
@@ -581,6 +592,7 @@ export function exercise(container, ctx, params) {
 
     res.appendChild(rewardEl(reward.blocks, reward.weakBonus ? 'כולל בונוס על נושא שמתחזקים בו!'
       : reward.repeated ? 'בשלב אחר מקבלים יותר' : ''));
+    if (reward.pet?.hearts) res.appendChild(petEl(reward.pet));
     addUnlocks(res);
 
     // מה הלאה: השלב הבא / המבחן של העולם

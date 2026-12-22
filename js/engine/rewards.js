@@ -1,6 +1,7 @@
 // כוכבים, פתיחת שלבים ועולמות, מבחנים, ומדדי שליטה (חוזקות/חולשות + תרגול מומלץ)
 import { getCurriculum, worldLevels } from '../curriculum/index.js';
 import * as storage from '../storage.js';
+import { petLevel } from './islandCatalog.js';
 
 // ===== כוכבים =====
 // נספרות טעויות בניסיון ראשון בלבד; בלי טיימר.
@@ -164,7 +165,7 @@ export function strengthsAndWeaknesses(profile, curriculumId, count = 3) {
 }
 
 // ===== החלת תוצאות סבב =====
-// extra.weak = השלב היה "תרגול מומלץ" בגלל חולשה כשהסבב התחיל
+// extra.weak = השלב היה "תרגול מומלץ" בגלל חולשה כשהסבב התחיל; extra.recommended = היה מומלץ מסיבה כלשהי
 export function applyRound(profileId, levelId, stars, correctCount, bestStreakInRound, extra) {
   const today = new Date().toDateString();
   const playedToday = storage.getProfile(profileId).rounds
@@ -172,7 +173,25 @@ export function applyRound(profileId, levelId, stars, correctCount, bestStreakIn
   const lvl = storage.recordRound(profileId, levelId, stars, correctCount, bestStreakInRound, extra);
   const reward = roundBlocks({ right: extra.total - extra.missed, stars, weak: extra.weak, playedToday });
   storage.addIslandReward(profileId, reward.blocks, ISLAND.msPerRound, ISLAND.maxMs);
-  return { stars: lvl.stars, attempts: lvl.attempts, totalStars: storage.getProfile(profileId).totals.stars, ...reward };
+  const pet = feedPet(profileId, petHearts({ ...extra, right: extra.total - extra.missed }));
+  return { stars: lvl.stars, attempts: lvl.attempts, totalStars: storage.getProfile(profileId).totals.stars, ...reward, pet };
+}
+
+// ===== חיית המחמד: גדלה רק מהתרגול המומלץ =====
+// נושא חלש = 3 לבבות, תרגול מומלץ אחר (כשאין חולשה) = 1, כל השאר = 0.
+// נושא חלש עם פחות מחצי נכון = 1, כדי שלא ישתלם לנחש
+export function petHearts({ weak, recommended, right, total }) {
+  if (weak) return right >= total / 2 ? 3 : 1;
+  return recommended ? 1 : 0;
+}
+export const heartsFor = reason => (reason === 'weak' ? 3 : 1);
+
+function feedPet(profileId, hearts) {
+  const before = storage.getProfile(profileId).pet;
+  if (!before) return null;
+  const from = petLevel(before.hearts);
+  storage.addPetHearts(profileId, hearts);
+  return { hearts, from, level: petLevel(storage.getProfile(profileId).pet.hearts) };
 }
 
 // ===== אבני בנייה וזמן באי =====
