@@ -172,6 +172,112 @@ const LANDMARKS = {
   train: () => [[box(0.75, 0.3, 0.36), BLUE, [0, 0.33, 0]], [cyl(0.17, 0.17, 0.5, 12), RED, [0.18, 0.52, 0], [0, 0, Math.PI / 2]], [box(0.32, 0.42, 0.38), GOLD, [-0.28, 0.66, 0]], [box(0.4, 0.05, 0.46), RED, [-0.28, 0.89, 0]], [cyl(0.075, 0.05, 0.24, 8), '#3a2a5d', [0.32, 0.78, 0]], [ball(0.1), '#fff', [0.36, 1.03, 0]], [ball(0.13), '#fff', [0.46, 1.24, 0]], ...[-0.27, 0.02, 0.29].flatMap(x => [0.2, -0.2].map(z => [cyl(0.12, 0.12, 0.05, 12), '#3a2a5d', [x, 0.13, z], [Math.PI / 2, 0, 0]])), [box(1.3, 0.03, 0.05), '#8b8598', [0, 0.02, 0.2]], [box(1.3, 0.03, 0.05), '#8b8598', [0, 0.02, -0.2]]],
 };
 
+// ===== חיות המחמד: kind × level (0 ביצה, 1 גוזל ... 4 בוגרת עם כתר) =====
+const PET_COLORS = {
+  dragon: { main: '#ff8a5c', belly: '#ffe3b8', extra: '#c94f3a' },
+  dino: { main: '#5cc9b0', belly: '#e6f7d2', extra: '#2f8f86' },
+  bird: { main: '#a987f0', belly: '#fff0fa', extra: '#ffc83d' },
+};
+function petParts(kind, level) {
+  const { main, belly, extra } = PET_COLORS[kind];
+  if (level === 0) {
+    const spots = [[0.13, 0.3, 0.17], [-0.15, 0.42, 0.13], [0.02, 0.52, 0.14], [-0.05, 0.2, 0.2], [0.17, 0.44, -0.08], [-0.17, 0.27, -0.1], [0.03, 0.36, -0.21]];
+    return [[new T.SphereGeometry(0.24, 14, 12), belly, [0, 0.32, 0], [0, 0, 0], [0.95, 1.3, 0.95]], ...spots.map(([x, y, z]) => [ball(0.055), main, [x, y, z]]),
+      ...[0, 1, 2, 3, 4, 5, 6].map(i => { const a = i * 0.9; return [box(0.34, 0.05, 0.05), i % 2 ? WOOD : '#c49a62', [Math.cos(a) * 0.22, 0.04 + (i % 3) * 0.02, Math.sin(a) * 0.22], [0, -a + 1.4, 0.1]]; })];
+  }
+  // גוף וראש — לגוזל ראש גדול; כל שלב מוסיף משהו
+  const head = level === 1 ? 0.21 : 0.185;
+  const p = [
+    [ball(0.2, 2), main, [0, 0.24, 0], [0, 0, 0], [0.95, 1.05, 1.05]], [ball(0.15, 2), belly, [0, 0.22, 0.085], [0, 0, 0], [0.9, 1.1, 0.9]],
+    [ball(head, 2), main, [0, 0.54, 0.05]], [ball(0.032), '#2b2140', [-0.08, 0.58, 0.05 + head * 0.86]], [ball(0.032), '#2b2140', [0.08, 0.58, 0.05 + head * 0.86]],
+    [ball(0.011), '#fff', [-0.07, 0.595, 0.075 + head * 0.9]], [ball(0.011), '#fff', [0.09, 0.595, 0.075 + head * 0.9]],
+    [ball(0.06), kind === 'bird' ? extra : main, [-0.1, 0.04, 0.05], [0, 0, 0], [1, 0.6, 1.4]], [ball(0.06), kind === 'bird' ? extra : main, [0.1, 0.04, 0.05], [0, 0, 0], [1, 0.6, 1.4]],
+  ];
+  if (kind === 'bird') {
+    p.push([cone(0.05, 0.13, 5), extra, [0, 0.52, 0.09 + head], [Math.PI / 2, 0, 0]], [ball(0.12), extra, [-0.2, 0.27, 0], [0, 0, 0.25], [0.3, 1, 0.8]], [ball(0.12), extra, [0.2, 0.27, 0], [0, 0, -0.25], [0.3, 1, 0.8]]);
+    if (level >= 2) p.push([ball(0.05), extra, [0, 0.77, 0.02], [0.3, 0, 0], [0.6, 1.8, 0.6]], [ball(0.045), PINK, [0.06, 0.75, 0], [0.3, 0, -0.4], [0.6, 1.7, 0.6]], [ball(0.045), BLUE, [-0.06, 0.75, 0], [0.3, 0, 0.4], [0.6, 1.7, 0.6]]);
+    if (level >= 3) for (const [i, c] of [PINK, extra, BLUE, extra, PINK].entries()) p.push([ball(0.17), c, [(i - 2) * 0.09, 0.36, -0.28], [-0.7, 0, (2 - i) * 0.32], [0.32, 1.5, 0.18]]);
+  } else {
+    p.push([ball(0.1), belly, [0, 0.49, 0.05 + head * 0.8], [0, 0, 0], [1.1, 0.7, 0.8]], [ball(0.013), '#2b2140', [-0.03, 0.515, 0.12 + head]], [ball(0.013), '#2b2140', [0.03, 0.515, 0.12 + head]],
+      [cone(0.09, 0.34, 7), main, [0, 0.15, -0.27], [-1.9, 0, 0]], [ball(0.05), main, [-0.18, 0.28, 0.12]], [ball(0.05), main, [0.18, 0.28, 0.12]]);
+    if (kind === 'dragon') {
+      if (level >= 2) p.push([cone(0.04, 0.15, 6), extra, [-0.1, 0.75, 0], [-0.3, 0, 0.25]], [cone(0.04, 0.15, 6), extra, [0.1, 0.75, 0], [-0.3, 0, -0.25]], [cone(0.07, 0.11, 4), extra, [0, 0.17, -0.45], [-1.9, 0, 0]]);
+      if (level >= 3) for (const d of [-1, 1]) p.push([ball(0.22), extra, [d * 0.27, 0.42, -0.12], [0.2, d * 0.5, d * -0.6], [1.15, 0.75, 0.1]], [ball(0.15), GOLD, [d * 0.36, 0.33, -0.12], [0.2, d * 0.5, d * -0.3], [0.9, 0.7, 0.1]]);
+    } else if (level >= 2) {
+      const plates = level >= 3 ? [[0.76, 0, 0.15], [0.66, -0.14, 0.16], [0.42, -0.21, 0.18], [0.28, -0.25, 0.15], [0.2, -0.36, 0.1]] : [[0.75, 0, 0.09], [0.4, -0.2, 0.1], [0.22, -0.3, 0.08]];
+      for (const [y, z, r] of plates) p.push([cone(r * 0.62, r, 4), extra, [0, y, z], [-0.9, 0, 0], [0.35, 1, 1]]);
+    }
+  }
+  if (level >= 4) p.push([cyl(0.1, 0.085, 0.07, 8), GOLD, [0, 0.76, 0.06]], ...[0, 1, 2, 3, 4].map(i => { const a = i * Math.PI * 0.4; return [cone(0.03, 0.08, 4), GOLD, [Math.cos(a) * 0.08, 0.83, 0.06 + Math.sin(a) * 0.08]]; }), [ball(0.02), RED, [0, 0.77, 0.16]]);
+  return p;
+}
+
+// ===== מתקני הפארק. fixed = החלק הקבוע, moving = החלק שזז (סביב pivot) =====
+const COLORS6 = [RED, GOLD, BLUE, PURPLE, LEAF2, PINK];
+const horse = (x, y, z, ry, c) => [
+  [cyl(0.018, 0.018, 1.0, 5), GOLD, [x, 0.72, z]], [ball(0.19), c, [x, y, z], [0, ry, 0], [0.7, 0.75, 1.35]],
+  [ball(0.115), c, [x + Math.sin(ry) * 0.23, y + 0.19, z + Math.cos(ry) * 0.23], [0, ry, 0], [0.8, 1, 1.15]], [ball(0.07), '#fff', [x - Math.sin(ry) * 0.26, y + 0.04, z - Math.cos(ry) * 0.26]],
+  ...[-0.12, 0.12].map(d => [cyl(0.03, 0.03, 0.2, 5), c, [x + Math.sin(ry) * d, y - 0.18, z + Math.cos(ry) * d]]),
+];
+const RIDES = {
+  icecream: {
+    fixed: () => [[box(1.3, 0.7, 0.9), '#ffd9e6', [0, 0.35, 0]], [box(1.36, 0.08, 1.1), '#fff', [0, 0.72, 0.08]], [box(0.9, 0.05, 0.3), WOOD, [0, 0.5, 0.55]],
+      ...[-0.5, -0.25, 0, 0.25, 0.5].map((x, i) => [box(0.25, 0.05, 0.55), i % 2 ? '#fff' : RED, [x, 1.32, 0.35], [0.35, 0, 0]]), [box(0.05, 0.7, 0.05), WOOD, [-0.6, 1.05, 0.1]], [box(0.05, 0.7, 0.05), WOOD, [0.6, 1.05, 0.1]],
+      [box(1.3, 0.05, 0.4), RED, [0, 1.4, -0.05]]],
+    pivot: [0, 1.45, -0.05],
+    moving: () => [[cone(0.2, 0.55, 9), '#e0a45c', [0, 0.27, 0], [Math.PI, 0, 0]], [ball(0.24, 2), PINK, [0, 0.62, 0]], [ball(0.2, 2), '#fff6dc', [0, 0.88, 0]], [ball(0.16, 2), '#8fe0c8', [0, 1.1, 0]], [ball(0.05), RED, [0, 1.27, 0]]],
+  },
+  carousel: {
+    fixed: () => [[cyl(1.25, 1.35, 0.18, 18), '#fff1d6', [0, 0.09, 0]], [cyl(0.16, 0.16, 1.4, 10), GOLD, [0, 0.85, 0]]],
+    pivot: [0, 0.18, 0],
+    moving: () => [...COLORS6.flatMap((c, i) => { const a = i * Math.PI / 3; return horse(Math.cos(a) * 0.88, 0.36 + (i % 2) * 0.16, Math.sin(a) * 0.88, -a, ['#ff9db0', '#ffc27a', '#b99cf2', '#fffaf2', '#7cc9ee', '#8fdc9f'][i]); }),
+      ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => [new T.CylinderGeometry(0.08, 1.35, 0.55, 2, 1, false, i * Math.PI / 6, Math.PI / 6), i % 2 ? '#fff' : RED, [0, 1.5, 0]]), [ball(0.12), GOLD, [0, 1.83, 0]]],
+  },
+  pool: {
+    fixed: () => [[cyl(1.3, 1.35, 0.16, 20), STONE, [0, 0.08, 0]], [cyl(1.15, 1.15, 0.03, 20), '#6ec6ee', [0, 0.16, 0]],
+      ...[[-0.75, -0.55], [-0.75, -0.95], [-0.35, -0.55], [-0.35, -0.95]].map(([x, z]) => [cyl(0.04, 0.04, 1.3, 6), '#fff', [x, 0.65, z]]), [box(0.55, 0.06, 0.55), GOLD, [-0.55, 1.3, -0.75]],
+      [box(0.42, 0.05, 1.35), BLUE, [-0.4, 0.78, -0.02], [0.82, 0.25, 0]], [box(0.05, 0.16, 1.35), '#8fd0ff', [-0.6, 0.85, -0.07], [0.82, 0.25, 0]], [box(0.05, 0.16, 1.35), '#8fd0ff', [-0.2, 0.85, 0.03], [0.82, 0.25, 0]],
+      [cone(0.45, 0.4, 4), PURPLE, [-0.55, 1.85, -0.75], [0, Math.PI / 4, 0]], ...[[-0.75, -0.55], [-0.35, -0.95]].map(([x, z]) => [cyl(0.025, 0.025, 0.4, 6), '#fff', [x, 1.5, z]])],
+    pivot: [0.35, 0.2, 0.35],
+    moving: () => [[ring(0.24, 0.09), RED, [0.35, 0.04, 0], [Math.PI / 2, 0, 0]], [ring(0.2, 0.08), GOLD, [-0.35, 0.04, 0.1], [Math.PI / 2, 0, 0]], [ball(0.13, 2), '#fff', [0, 0.08, -0.4]], [ball(0.08), PINK, [0, 0.14, -0.35]]],
+  },
+  ship: {
+    fixed: () => [...[-1, 1].flatMap(d => [[cyl(0.05, 0.06, 1.95, 7), PURPLE, [0.45, 0.9, d * 0.42], [0, 0, 0.48]], [cyl(0.05, 0.06, 1.95, 7), PURPLE, [-0.45, 0.9, d * 0.42], [0, 0, -0.48]]]), [cyl(0.05, 0.05, 1.0, 8), GOLD, [0, 1.76, 0], [Math.PI / 2, 0, 0]], [box(1.9, 0.08, 1.1), '#fff1d6', [0, 0.04, 0]]],
+    pivot: [0, 1.76, 0],
+    moving: () => [[cyl(0.03, 0.03, 1.15, 6), GOLD, [0.28, -0.58, 0], [0, 0, 0.47]], [cyl(0.03, 0.03, 1.15, 6), GOLD, [-0.28, -0.58, 0], [0, 0, -0.47]], [box(1.1, 0.26, 0.5), WOOD, [0, -1.18, 0]], [cone(0.28, 0.45, 4), WOOD, [0.68, -1.1, 0], [0, Math.PI / 4, -1.15], [0.9, 1, 0.9]], [cone(0.28, 0.45, 4), WOOD, [-0.68, -1.1, 0], [0, Math.PI / 4, 1.15], [0.9, 1, 0.9]], [box(1.14, 0.06, 0.54), RED, [0, -1.04, 0]], ...[-0.35, 0, 0.35].map((x, i) => [ball(0.09), COLORS6[i + 1], [x, -0.95, 0]])],
+  },
+  ferris: {
+    fixed: () => [...[-1, 1].flatMap(d => [[cyl(0.05, 0.07, 2.0, 7), '#fff', [0.42, 0.95, d * 0.35], [0, 0, 0.42]], [cyl(0.05, 0.07, 2.0, 7), '#fff', [-0.42, 0.95, d * 0.35], [0, 0, -0.42]]]), [cyl(0.07, 0.07, 0.85, 8), GOLD, [0, 1.85, 0], [Math.PI / 2, 0, 0]], [box(1.6, 0.08, 1.1), '#fff1d6', [0, 0.04, 0]]],
+    pivot: [0, 1.85, 0],
+    moving: () => [...[-0.22, 0.22].flatMap(z => [[new T.TorusGeometry(1.35, 0.045, 6, 28), RED, [0, 0, z]], ...[0, 1, 2, 3].map(i => [cyl(0.025, 0.025, 2.7, 5), '#fff', [0, 0, z], [0, 0, i * Math.PI / 4]])]),
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4 + 0.2; return [ball(0.2, 1), COLORS6[i % 6], [Math.cos(a) * 1.35, Math.sin(a) * 1.35, 0]]; })],
+  },
+  coaster: {
+    fixed: () => { const p = []; const N = 44; for (let i = 0; i < N; i++) { const a = coasterPoint(i / N), b = coasterPoint((i + 1) / N); const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dz); const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; p.push([box(0.2, 0.05, L * 1.12), i % 2 ? RED : '#ff8a80', mid, [-Math.atan2(dy, flat), Math.atan2(dx, dz), 0, 'YXZ']]); if (i % 4 === 0) p.push([cyl(0.03, 0.04, a[1], 5), '#fff', [a[0], a[1] / 2, a[2]]]); } return p; },
+    pivot: [0, 0, 0],
+    moving: () => [[box(0.24, 0.16, 0.34), BLUE, [0, 0.14, 0]], [box(0.24, 0.16, 0.34), GOLD, [0, 0.14, -0.4]], [ball(0.075), '#f7c9a0', [0, 0.28, 0]], [ball(0.075), '#f7c9a0', [0, 0.28, -0.4]], [cone(0.1, 0.16, 4), RED, [0, 0.14, 0.24], [Math.PI / 2, Math.PI / 4, 0]]],
+  },
+  parktrain: {
+    fixed: () => { const p = []; for (let i = 0; i < 60; i++) { const a = i * Math.PI / 30; p.push([box(0.5, 0.04, 0.12), WOOD, [Math.cos(a) * TRAIN_R, 0.02, Math.sin(a) * TRAIN_R], [0, -a, 0]]); } for (const d of [-0.14, 0.14]) p.push([new T.TorusGeometry(TRAIN_R + d, 0.025, 4, 72), '#8b8598', [0, 0.06, 0], [Math.PI / 2, 0, 0]]); return p; },
+    pivot: [0, 0, 0],
+    // קטר ושני קרונות לאורך המסילה, נוסעים בכיוון הסיבוב
+    moving: () => [0, 1, 2].flatMap(k => { const a = -k * 0.15, c = Math.cos(a) * TRAIN_R, s = Math.sin(a) * TRAIN_R, at = (dx, dy, dz) => [c + Math.cos(a) * dx - Math.sin(a) * dz, dy, s + Math.sin(a) * dx + Math.cos(a) * dz], r = [0, -a, 0];
+      return k === 0 ? [[box(0.36, 0.22, 0.75), BLUE, at(0, 0.24, 0), r], [box(0.38, 0.36, 0.3), GOLD, at(0, 0.5, -0.2), r], [box(0.44, 0.05, 0.38), RED, at(0, 0.7, -0.2), r], [cyl(0.13, 0.13, 0.36, 10), RED, at(0, 0.42, 0.18), [Math.PI / 2, 0, a]], [cyl(0.06, 0.04, 0.2, 8), '#3a2a5d', at(0, 0.62, 0.26)], [ball(0.08), '#fff', at(0, 0.82, 0.22)], [ball(0.1), '#fff', at(0, 1.0, 0.1)]]
+        : [[box(0.4, 0.26, 0.7), COLORS6[k + 2], at(0, 0.27, 0), r], [ball(0.08), '#f7c9a0', at(0, 0.48, 0.15)], [ball(0.08), '#f7c9a0', at(0, 0.48, -0.15)]]; }),
+  },
+  fireworks: {
+    fixed: () => [[cyl(1.35, 1.45, 0.2, 20), '#e6dcf7', [0, 0.1, 0]], [cyl(1.0, 1.1, 0.2, 20), '#cbb8ea', [0, 0.3, 0]], ...castleParts('#ffd9e6', 1.5).map(([g, c, [x, y, z] = [0, 0, 0], ...rest]) => [g, c, [x, y + 0.4, z], ...rest]), ...[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 + 0.5; return [cyl(0.06, 0.08, 0.3, 7), COLORS6[i], [Math.cos(a) * 1.15, 0.35, Math.sin(a) * 1.15]]; })],
+    pivot: [0, 3.4, 0],
+    moving: null, // הזיקוקים נבנים בתצוגת הפארק
+  },
+};
+export const TRAIN_R = 6.75;
+// נקודה על מסילת רכבת ההרים, t בין 0 ל-1
+export function coasterPoint(t) {
+  const a = t * Math.PI * 2;
+  return [Math.cos(a) * 1.35, 0.75 + Math.sin(a * 2 + 0.6) * 0.42 + Math.sin(a) * 0.22, Math.sin(a) * 1.0];
+}
+
 export const ANIMALS = new Set(['rabbit', 'cat', 'sheep', 'unicorn']);
 export const hasLandmark = key => key in LANDMARKS;
 export const hasItem = id => id in ITEMS;
@@ -198,5 +304,20 @@ export function bladesGeometry() {
     }).concat([[ball(0.05), GOLD, [0, 0, 0.03]]])));
   }
   return cache.get('blades');
+}
+export const PET_KINDS = Object.keys(PET_COLORS);
+export function petGeometry(kind, level) {
+  const key = `p:${kind}:${level}`;
+  if (!cache.has(key)) cache.set(key, bake(petParts(kind, level)));
+  return cache.get(key);
+}
+// { fixed, moving, pivot } למתקן בפארק
+export function rideGeometry(id) {
+  const key = 'r:' + id;
+  if (!cache.has(key)) {
+    const r = RIDES[id];
+    cache.set(key, { fixed: bake(r.fixed()), moving: r.moving ? bake(r.moving()) : null, pivot: r.pivot });
+  }
+  return cache.get(key);
 }
 export { bake };

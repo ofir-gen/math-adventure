@@ -10,6 +10,8 @@ function defaults() {
       alin: emptyProfile('אלין', 'אַלִין', 'alin'),
     },
     settings: { sound: true, tts: true },
+    // הפארק המשותף: built = כמה מתקנים הושלמו, now = מי תרמה כמה למתקן הנוכחי, total = סך הכול
+    park: { built: 0, now: {}, total: {} },
   };
 }
 
@@ -29,6 +31,7 @@ function emptyProfile(name, ttsName, curriculum) {
     blocks: 12,        // 🧱 אבני בנייה לאי — מרוויחים בתרגול, מוציאים באי
     islandMs: 180000,  // כמה זמן משחק באי נשאר (מתמלא אחרי כל סבב)
     island: { items: {} }, // cellKey -> { id, rot }
+    pet: null,         // { kind, name, hearts }
   };
 }
 
@@ -57,10 +60,14 @@ function load() {
       }
       if (!Number.isFinite(p.islandMs)) p.islandMs = 180000;
       if (typeof p.island?.items !== 'object' || !p.island.items) p.island = { items: {} };
+      if (typeof p.pet !== 'object' || !p.pet?.kind || !Number.isFinite(p.pet.hearts)) p.pet = null;
       for (const k of LEGACY_FIELDS) delete p[k];
       base.profiles[id] = p;
     }
     base.settings = { ...base.settings, ...(parsed.settings || {}) };
+    if (Number.isFinite(parsed.park?.built)) {
+      base.park = { built: parsed.park.built, now: { ...parsed.park.now }, total: { ...parsed.park.total } };
+    }
     return base;
   } catch {
     return defaults();
@@ -191,6 +198,45 @@ export function removeIslandItem(profileId, cell, refund) {
   p.blocks += refund;
   save();
   return true;
+}
+
+// ===== חיית המחמד =====
+export function choosePet(profileId, kind) {
+  data.profiles[profileId].pet = { kind, name: '', hearts: 0 };
+  save();
+}
+export function namePet(profileId, name) {
+  const pet = data.profiles[profileId].pet;
+  if (pet) { pet.name = String(name).trim().slice(0, 12); save(); }
+}
+export function addPetHearts(profileId, hearts) {
+  const pet = data.profiles[profileId].pet;
+  if (pet) { pet.hearts += hearts; save(); }
+}
+
+// ===== הפארק המשותף =====
+export function getPark() {
+  return data.park;
+}
+
+// תרומה למתקן הנוכחי: לא יותר ממה שיש ולא יותר ממה שחסר. מחזיר { given, done, team }
+export function contributeToPark(profileId, amount, cost, teamBonus) {
+  const p = data.profiles[profileId], park = data.park;
+  const sum = () => Object.values(park.now).reduce((a, b) => a + b, 0);
+  const given = Math.max(0, Math.min(amount, p.blocks, cost - sum()));
+  if (!given) return { given: 0, done: false, team: false };
+  p.blocks -= given;
+  park.now[profileId] = (park.now[profileId] || 0) + given;
+  park.total[profileId] = (park.total[profileId] || 0) + given;
+  const done = sum() >= cost;
+  const team = done && profileIds().every(id => park.now[id] > 0);
+  if (done) {
+    park.built += 1;
+    park.now = {};
+    if (team) for (const id of profileIds()) data.profiles[id].blocks += teamBonus;
+  }
+  save();
+  return { given, done, team };
 }
 
 export function exportData() {

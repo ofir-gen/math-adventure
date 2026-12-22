@@ -1,6 +1,6 @@
 // רשימת השלבים: קוביות לפי עולמות, תחנת מבחן בסוף כל עולם, ותרגול מומלץ לפי החולשות
 import { el, starsHTML, topbarEl } from '../ui/components.js';
-import { isLevelUnlocked, isWorldUnlocked, requiredWorld, examConfig, examId, examUnlocked, examRecord, recommendLevel } from '../engine/rewards.js';
+import { isLevelUnlocked, isWorldUnlocked, requiredWorld, examConfig, examId, examUnlocked, examRecord, recommendLevel, heartsFor } from '../engine/rewards.js';
 import { getCurriculum } from '../curriculum/index.js';
 import * as storage from '../storage.js';
 import { sfx, speak } from '../audio.js';
@@ -29,7 +29,7 @@ export function levels(container, ctx, params = {}) {
     card.innerHTML = `<span class="rec-icon">🎯</span>
       <span class="rec-main"><span class="rec-title">תרגול מומלץ: ${rec.level.title}</span>
       <span class="rec-sub">${w.icon} ${w.name} · ${rec.text}</span></span>
-      <span class="rec-go">▶</span>`;
+      ${profile.pet ? `<span class="rec-hearts">+${heartsFor(rec.reason)} ❤️</span>` : ''}<span class="rec-go">▶</span>`;
     card.addEventListener('click', () => { sfx.tap(); speak(rec.level.title); ctx.navigate('exercise', { levelId: rec.level.id }); });
     scroll.appendChild(card);
   }

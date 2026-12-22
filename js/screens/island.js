@@ -1,12 +1,11 @@
 // האי שלי: עולם תלת־ממדי שבונים מאבני הבנייה שמרוויחים בתרגול. הזמן באי מוגבל ומתמלא אחרי כל סבב
 import { el, topbarEl } from '../ui/components.js';
-import { ISLAND, isWorldComplete, examConfig, recommendLevel } from '../engine/rewards.js';
-import { ISLAND_ITEMS, LANDMARKS, itemById } from '../engine/islandCatalog.js';
+import { isWorldComplete, examConfig, recommendLevel, heartsFor } from '../engine/rewards.js';
+import { ISLAND_ITEMS, LANDMARKS, PETS, PET_LEVELS, itemById, petLevel, petName } from '../engine/islandCatalog.js';
 import { getCurriculum } from '../curriculum/index.js';
 import * as storage from '../storage.js';
 import { speak, sfx } from '../audio.js';
-
-const mmss = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+import { statusBar, zoomButtons, loadView, startIslandClock } from './island-common.js';
 
 export async function island(container, ctx) {
   const pid = ctx.state.profileId;
@@ -16,14 +15,12 @@ export async function island(container, ctx) {
   document.body.dataset.theme = 'island3d';
 
   const screen = el('div', 'screen island-screen');
-  const status = el('div', 'island-status');
-  const blocksEl = el('span', 'is-blocks'), timeEl = el('span', 'is-time');
-  status.append(blocksEl, timeEl);
-  screen.appendChild(topbarEl(`האי של ${profile.name}`, leave, status));
+  const status = statusBar(profile);
+  screen.appendChild(topbarEl(`האי של ${profile.name}`, leave, status.node));
   const stage = el('div', 'island-stage', '<div class="island-loading">🏝️ האי מתעורר...</div>');
   const hint = el('div', 'island-hint');
   const panel = el('div', 'island-panel');
-  const zoomBox = el('div', 'island-zoom');
+  const side = el('div', 'island-side');
   const shelf = el('div', 'island-shelf');
   screen.append(stage, shelf);
   container.appendChild(screen);
@@ -35,9 +32,7 @@ export async function island(container, ctx) {
 
   // ===== תצוגת מצב =====
   function refresh() {
-    blocksEl.textContent = `🧱 ${profile.blocks}`;
-    timeEl.textContent = `⏳ ${mmss(profile.islandMs)}`;
-    timeEl.classList.toggle('low', profile.islandMs < 30000);
+    status.refresh();
     for (const card of shelf.children) {
       const item = itemById(card.dataset.id);
       const locked = profile.totals.stars < item.stars;
@@ -129,45 +124,93 @@ export async function island(container, ctx) {
     setMode(profile.blocks >= item.cost && view.hasFree() ? { place: item.id } : null);
   }
 
-  // ===== יציאה וסוף הזמן =====
+  // ===== חיית המחמד =====
+  function openPetPanel() {
+    const pet = profile.pet;
+    if (!pet) { openEggPicker(); return; }
+    selected = null;
+    view.select(null);
+    setHint('');
+    const lvl = petLevel(pet.hearts), next = PET_LEVELS[lvl + 1];
+    const rec = recommendLevel(profile, curId);
+    panel.innerHTML = `<div class="pet-info"><b class="pet-name"></b><small>${lvl ? `שלב ${lvl} מתוך ${PET_LEVELS.length - 1}` : 'עוד לא בקעה'} · ❤️ ${pet.hearts}${next ? ` מתוך ${next.hearts}` : ''}</small>
+      <div class="pet-bar"><div style="width:${next ? Math.round((pet.hearts - PET_LEVELS[lvl].hearts) / (next.hearts - PET_LEVELS[lvl].hearts) * 100) : 100}%"></div></div></div>`;
+    panel.querySelector('.pet-name').textContent = petName(pet); // טקסט של הילדה — לא HTML
+    if (rec && next) {
+      const go = el('button', 'btn primary', `🎯 +${heartsFor(rec.reason)} ❤️ · ${rec.level.title}`);
+      go.addEventListener('click', () => { sfx.tap(); ctx.navigate('exercise', { levelId: rec.level.id }); });
+      panel.appendChild(go);
+    }
+    if (lvl > 0) {
+      const rename = el('button', 'btn', '✏️ שם');
+      rename.addEventListener('click', openNameForm);
+      panel.appendChild(rename);
+    }
+    panel.classList.add('show');
+  }
+
+  function openNameForm() {
+    panel.innerHTML = '';
+    const form = el('form', 'pet-form');
+    const input = el('input');
+    input.maxLength = 12;
+    input.placeholder = 'איך קוראים לי?';
+    input.value = profile.pet.name;
+    const ok = el('button', 'btn primary', '✓');
+    form.append(input, ok);
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      storage.namePet(pid, input.value);
+      sfx.correct();
+      view.hopPet();
+      openPetPanel();
+    });
+    panel.appendChild(form);
+    panel.classList.add('show');
+    input.focus();
+  }
+
+  function openEggPicker() {
+    const box = el('div', 'egg-picker pop-in', `<div class="io-title">בחרי ביצה 🥚</div>
+      <div class="io-text">מי מסתתר בפנים? היא תבקע ותגדל כשמתרגלים את "התרגול המומלץ"</div>`);
+    const row = el('div', 'egg-row');
+    for (const p of PETS) {
+      const b = el('button', 'egg-btn', `<svg viewBox="0 0 60 76" width="84" height="106"><path d="M30 3 C47 3 57 32 57 47 C57 64 45 73 30 73 C15 73 3 64 3 47 C3 32 13 3 30 3Z" fill="#fff6e2" stroke="${p.color}" stroke-width="3"/><circle cx="20" cy="30" r="6" fill="${p.color}"/><circle cx="40" cy="25" r="4.5" fill="${p.color}"/><circle cx="37" cy="48" r="7.5" fill="${p.color}"/><circle cx="17" cy="54" r="5" fill="${p.color}"/></svg>`);
+      b.setAttribute('aria-label', 'ביצה');
+      b.addEventListener('click', () => {
+        storage.choosePet(pid, p.kind);
+        view.setPet({ kind: p.kind, level: 0 });
+        box.remove();
+        sfx.fanfare();
+        speak('אֵיזוֹ בֵּיצָה יָפָה! תַּרְגְּלִי אֶת הַתִּרְגּוּל הַמֻּמְלָץ כְּדֵי שֶׁתִּבְקַע');
+        petBtn.textContent = '❤️ החיה שלי';
+        openPetPanel();
+      });
+      row.appendChild(b);
+    }
+    const later = el('button', 'btn', 'אחר כך');
+    later.addEventListener('click', () => box.remove());
+    box.append(row, later);
+    stage.appendChild(box);
+  }
+
+  // ===== יציאה =====
   function leave() {
     storage.useIslandTime(pid, 0);
     ctx.navigate('levels');
-  }
-  function timeUp() {
-    if (over) return;
-    over = true;
-    setMode(null);
-    closePanel();
-    storage.useIslandTime(pid, 0);
-    const rec = recommendLevel(profile, curId);
-    const box = el('div', 'island-over pop-in');
-    box.innerHTML = `<div class="io-title">🌅 הזמן באי נגמר</div>
-      <div class="io-text">כל מה שבנית נשמר. סבב תרגול אחד פותח עוד ${ISLAND.msPerRound / 60000} דקות ומביא אבני בנייה!</div>`;
-    const actions = el('div', 'actions');
-    if (rec) {
-      const go = el('button', 'btn primary', `🎯 ${rec.level.title}`);
-      go.addEventListener('click', () => { sfx.tap(); ctx.navigate('exercise', { levelId: rec.level.id }); });
-      actions.appendChild(go);
-    }
-    const list = el('button', 'btn', '📋 לרשימת השלבים');
-    list.addEventListener('click', leave);
-    actions.appendChild(list);
-    box.appendChild(actions);
-    stage.appendChild(box);
-    screen.classList.add('over');
-    speak('הַזְּמַן בָּאִי נִגְמַר. סֶבֶב תִּרְגּוּל אֶחָד פּוֹתֵחַ עוֹד זְמַן!');
   }
 
   // ===== טעינת התצוגה (הספרייה התלת־ממדית נטענת רק כאן) =====
   refresh();
   const zones = cur.worlds.map((w, i) => ({ n: w.n, landmark: LANDMARKS[curId][i], icon: w.icon, open: isWorldComplete(profile, w.n, curId) }));
-  try {
+  view = await loadView(screen, stage, async clear => {
     const { createIslandView } = await import('../ui/island-view.js');
-    if (!screen.isConnected) return; // יצאו לפני שהטעינה הסתיימה
-    stage.innerHTML = '';
-    view = createIslandView(stage, {
+    if (!screen.isConnected) return null;
+    clear();
+    return createIslandView(stage, {
       zones, items: profile.island.items, onCell,
+      pet: profile.pet && { kind: profile.pet.kind, level: petLevel(profile.pet.hearts) },
+      onPet: () => { if (!over) { sfx.pop(); openPetPanel(); } },
       onItem: cell => { if (!over) { sfx.pop(); openPanel(cell); } },
       onEmpty: () => { closePanel(); if (!mode) setHint(''); },
       onLocked: n => {
@@ -177,35 +220,17 @@ export async function island(container, ctx) {
         setHint(`${w.icon} האזור הזה נפתח כש${examConfig(curId) ? 'עוברים את המבחן של' : 'מסיימים את'} ${w.name}`);
       },
     });
-  } catch (err) {
-    console.warn('island', err);
-    stage.innerHTML = '<div class="island-loading">המכשיר הזה לא מצליח להציג תלת־ממד 😕<br>אבני הבנייה שלך שמורות.</div>';
-    return; // בלי תצוגה לא מחייבים זמן
-  }
-  for (const [label, f] of [['＋', 0.8], ['－', 1.25]]) {
-    const b = el('button', 'btn round', label);
-    b.addEventListener('click', () => view.zoom(f));
-    zoomBox.appendChild(b);
-  }
-  stage.append(hint, panel, zoomBox);
-  stage.islandView = view; // לבדיקות אוטומטיות
-  if (!Object.keys(profile.island.items).length) {
-    setHint('ברוכה הבאה לאי שלך! בחרי משהו מלמטה וגעי באי כדי לבנות');
-  }
+  });
+  if (!view) return; // בלי תצוגה לא מחייבים זמן
 
-  // ===== שעון: רץ רק כשהמסך גלוי =====
-  if (profile.islandMs <= 0) { timeUp(); return; }
-  let last = performance.now(), sinceSave = 0;
-  const timer = setInterval(() => {
-    const now = performance.now(), dt = now - last;
-    last = now;
-    if (!screen.isConnected) { clearInterval(timer); return; }
-    if (document.hidden) return;
-    sinceSave += dt;
-    const left = storage.useIslandTime(pid, Math.min(dt, 2000), sinceSave > 5000);
-    if (sinceSave > 5000) sinceSave = 0;
-    timeEl.textContent = `⏳ ${mmss(left)}`;
-    timeEl.classList.toggle('low', left < 30000);
-    if (left <= 0) { clearInterval(timer); timeUp(); }
-  }, 1000);
+  const parkBtn = el('button', 'btn', '🎡 לפארק המשותף');
+  parkBtn.addEventListener('click', () => { sfx.tap(); storage.useIslandTime(pid, 0); ctx.navigate('park'); });
+  const petBtn = el('button', 'btn', profile.pet ? '❤️ החיה שלי' : '🥚 לבחור ביצה');
+  petBtn.addEventListener('click', () => { sfx.tap(); if (mode) setMode(null); openPetPanel(); });
+  side.append(parkBtn, petBtn);
+  stage.append(hint, panel, zoomButtons(view), side);
+  startIslandClock({ ctx, screen, stage, status, onOver: () => { over = true; stage.querySelector('.egg-picker')?.remove(); setMode(null); closePanel(); } });
+  if (over) return;
+  if (!profile.pet) openEggPicker();
+  else if (!Object.keys(profile.island.items).length) setHint('בחרי משהו מלמטה וגעי באי כדי לבנות');
 }
