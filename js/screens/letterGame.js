@@ -1,7 +1,7 @@
 // ארבעת משחקי האות (היכרות, כתיבה, בלונים, מה מתחיל ב...) ובניית השם
 import { el } from '../ui/components.js';
 import { LETTERS, GAMES, OTHER_LETTERS, OTHER_WORDS, NAME_PUZZLE, letterByC, plainWord } from '../letters/data.js';
-import { say, stopVoice } from '../letters/voice.js';
+import { say, stopVoice } from '../voice/voice.js';
 import { ISLAND } from '../engine/rewards.js';
 import { confetti } from '../ui/confetti.js';
 import * as storage from '../storage.js';

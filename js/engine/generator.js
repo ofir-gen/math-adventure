@@ -38,18 +38,11 @@ export function borrows(a, b) {
   return false;
 }
 
-// מספרים כמילים מנוקדות, מותאמות למין השם הנספר — כך ה-TTS מבטא אותם נכון
+// מספרים כמילים מנוקדות (ספירה רגילה: אחת, שתיים). טקסטי ההקראה בנויים בלי שמות עצם,
+// כדי שאפשר יהיה להרכיב אותם מהקלטות — ר' js/voice/phrases.js
 const NUM_WORDS_F = ['אֶפֶס', 'אַחַת', 'שְׁתַּיִם', 'שָׁלוֹשׁ', 'אַרְבַּע', 'חָמֵשׁ', 'שֵׁשׁ', 'שֶׁבַע', 'שְׁמוֹנֶה', 'תֵּשַׁע', 'עֶשֶׂר'];
-const NUM_WORDS_M = ['אֶפֶס', 'אֶחָד', 'שְׁנַיִם', 'שְׁלוֹשָׁה', 'אַרְבָּעָה', 'חֲמִשָּׁה', 'שִׁשָּׁה', 'שִׁבְעָה', 'שְׁמוֹנָה', 'תִּשְׁעָה', 'עֲשָׂרָה'];
-export const numWord = (n, g = 'f') => (g === 'm' ? NUM_WORDS_M : NUM_WORDS_F)[n] || String(n);
+export const numWord = n => NUM_WORDS_F[n] || String(n);
 
-// "בְּ" + מילת מספר עם שינוי הניקוד הנדרש: בִּשְׁתַּיִם, בַּחֲמִשָּׁה, בְּאַרְבַּע
-function beNumWord(n, g) {
-  const w = numWord(n, g);
-  if (w.startsWith('שְׁ')) return 'בִּ' + w;
-  if (w.startsWith('חֲ')) return 'בַּ' + w;
-  return 'בְּ' + w;
-}
 
 function regroupOk(level, op, a, b) {
   const rg = level.regroup || 'any';
@@ -208,7 +201,7 @@ function makeDiv(level) {
   if (level.op === 'divMissing') {
     return eq([dividend, ':', '?', '=', q], d, `${dividend} לְחַלֵּק לְכַמָּה שָׁוֶה ${q}?`);
   }
-  return eq([dividend, ':', d, '=', '?'], q, `${dividend} לְחַלֵּק לְ${d}`);
+  return eq([dividend, ':', d, '=', '?'], q, `${dividend} לְחַלֵּק לְ-${d}`);
 }
 
 // חילוק עם שארית: שני חלונות תשובה — מנה ושארית
@@ -219,7 +212,7 @@ function makeDivRem(level) {
   const dividend = d * q + r;
   return {
     ...eq([dividend, ':', d, '=', '?', { text: 'שארית' }, '?'], [q, r],
-      `${dividend} לְחַלֵּק לְ${d}. כַּמָּה הַמָּנָה, וְכַמָּה הַשְּׁאֵרִית?`),
+      `${dividend} לְחַלֵּק לְ-${d}. כַּמָּה הַמָּנָה, וְכַמָּה הַשְּׁאֵרִית?`),
     key: `rem:${dividend}:${d}`,
     meta: { dividend, d },
   };
@@ -240,7 +233,7 @@ function makePlaceValue(level) {
     if (variant === 'digit') {
       return slotQ({
         prompt: `איזו ספרה נמצאת במקום ${PLACE_NAMES[pos]}?`,
-        tts: `בַּמִּסְפָּר ${n}, אֵיזוֹ סִפְרָה נִמְצֵאת בִּמְקוֹם ${PLACE_TTS[pos]}?`,
+        tts: `אֵיזוֹ סִפְרָה נִמְצֵאת בִּמְקוֹם ${PLACE_TTS[pos]}?`,
         display: { bigDigit: n },
         answer: digit,
         key: `pv:${n}:${pos}`,
@@ -251,14 +244,14 @@ function makePlaceValue(level) {
     if (digit === 0 || String(n).split(String(digit)).length !== 2) continue;
     return slotQ({
       prompt: `מה הערך של הספרה ${digit} במספר?`,
-      tts: `מָה הָעֵרֶךְ שֶׁל הַסִּפְרָה ${digit} בַּמִּסְפָּר ${n}?`,
+      tts: `מָה הָעֵרֶךְ שֶׁל הַסִּפְרָה ${digit}?`,
       display: { bigDigit: n },
       answer: digit * 10 ** pos,
       key: `pvv:${n}:${digit}`,
       meta: { n, digit, pos },
     });
   }
-  return slotQ({ prompt: 'איזו ספרה נמצאת במקום המאות?', tts: 'בַּמִּסְפָּר 345, אֵיזוֹ סִפְרָה בִּמְקוֹם הַמֵּאוֹת?', display: { bigDigit: 345 }, answer: 3, key: 'pv:345:2', meta: { n: 345, pos: 2 } });
+  return slotQ({ prompt: 'איזו ספרה נמצאת במקום המאות?', tts: 'אֵיזוֹ סִפְרָה נִמְצֵאת בִּמְקוֹם הַמֵּאוֹת?', display: { bigDigit: 345 }, answer: 3, key: 'pv:345:2', meta: { n: 345, pos: 2 } });
 }
 
 function makeCompose(level) {
@@ -303,7 +296,7 @@ function makeCompare(level) {
   return {
     mode: 'cards',
     prompt: 'איזה סימן מתאים?',
-    tts: `אֵיזֶה סִימָן מַתְאִים בֵּין ${a} לְ-${b}: גָּדוֹל, קָטָן אוֹ שָׁוֶה?`,
+    tts: 'אֵיזֶה סִימָן מַתְאִים: גָּדוֹל, קָטָן אוֹ שָׁוֶה?',
     display: { compare: [a, b] },
     cards: { kind: 'sign', signs, correctIndex: signs.indexOf(sign) },
     key: `cmp:${a},${b}`,
@@ -317,7 +310,7 @@ function makeEvenOdd(level) {
   return {
     mode: 'cards',
     prompt: 'זוגי או אי-זוגי?',
-    tts: `הַמִּסְפָּר ${n} — זוּגִי אוֹ אִי-זוּגִי?`,
+    tts: 'זוּגִי אוֹ אִי-זוּגִי?',
     display: { bigDigit: n },
     cards: { kind: 'word', words, correctIndex: n % 2 === 0 ? 0 : 1 },
     key: `eo:${n}`,
@@ -334,7 +327,7 @@ function makeRound(level) {
   const wordTts = { 10: 'לָעֲשֶׂרֶת הַקְּרוֹבָה', 100: 'לַמֵּאָה הַקְּרוֹבָה', 1000: 'לָאֶלֶף הַקָּרוֹב' }[to];
   return slotQ({
     prompt: `עגלי את המספר ${word}`,
-    tts: `עַגְּלִי אֶת הַמִּסְפָּר ${n} ${wordTts}`,
+    tts: `עַגְּלִי אֶת הַמִּסְפָּר ${wordTts}`,
     display: { bigDigit: n },
     answer,
     key: `rnd:${n}:${to}`,
@@ -357,7 +350,7 @@ function makeSequence(level) {
   seq = seq.slice(0, shown);
   return slotQ({
     prompt: 'איזה מספר בא אחר כך?',
-    tts: `${seq.join(', ')}. אֵיזֶה מִסְפָּר בָּא אַחַר כָּךְ?`,
+    tts: `${seq.join(', ')}. אֵיזֶה מִסְפָּר בָּא אַחֲרֵי?`,
     display: { sequence: seq.map(String), next: true, ltr: true },
     answer,
     key: `seq:${seq.join(',')}`,
@@ -466,7 +459,7 @@ function makeFracCompare(level) {
   return {
     mode: 'cards',
     prompt: 'איזה שבר גדול יותר?',
-    tts: `מָה גָּדוֹל יוֹתֵר: ${fracTts(f1.n, f1.d)} אוֹ ${fracTts(f2.n, f2.d)}?`,
+    tts: 'אֵיזֶה שֶׁבֶר גָּדוֹל יוֹתֵר?',
     cards: { kind: 'frac', fracs: opts, correctIndex },
     key: `fc:${fracKey(f1)}v${fracKey(f2)}`,
     meta: { fracs: opts },
@@ -505,7 +498,7 @@ function makeClockRead(level) {
   return {
     mode: 'cards',
     prompt: 'מה השעה?',
-    tts: 'מָה הַשָּׁעָה שֶׁהַשָּׁעוֹן מַרְאֶה?',
+    tts: 'מָה הַשָּׁעָה?',
     display: { clock: { h, m } },
     cards: { kind: 'time', times: opts, correctIndex: opts.indexOf(fmtTime(h, m)) },
     key: `clk:${h}:${m}`,
@@ -525,7 +518,7 @@ function makeTimeAdd(level) {
   return {
     mode: 'cards',
     prompt: `השעה ${fmtTime(h, m)}. מה תהיה השעה בעוד ${add} דקות?`,
-    tts: `הַשָּׁעָה ${h} וְ-${m} דַּקּוֹת. מָה תִּהְיֶה הַשָּׁעָה בְּעוֹד ${add} דַּקּוֹת?`,
+    tts: `מָה תִּהְיֶה הַשָּׁעָה בְּעוֹד ${add} דַּקּוֹת?`,
     display: { clock: { h, m }, digital: fmtTime(h, m) },
     cards: { kind: 'time', times: opts, correctIndex: opts.indexOf(fmtTime(res.h, res.m)) },
     key: `tadd:${h}:${m}+${add}`,
@@ -540,7 +533,7 @@ function makeDuration(level) {
   const end = addMinutes(h, m, dur);
   return slotQ({
     prompt: `מ-${fmtTime(h, m)} עד ${fmtTime(end.h, end.m)} — כמה דקות עברו?`,
-    tts: `מֵהַשָּׁעָה ${h} וְ-${m} דַּקּוֹת עַד הַשָּׁעָה ${end.h} וְ-${end.m} דַּקּוֹת. כַּמָּה דַּקּוֹת עָבְרוּ?`,
+    tts: 'כַּמָּה דַּקּוֹת עָבְרוּ?',
     display: { clocks: [{ h, m }, end] },
     answer: dur,
     key: `dur:${h}:${m}+${dur}`,
@@ -633,10 +626,9 @@ function makePerimeter(level) {
     sides = [a, b, c];
   }
   const answer = sides.reduce((x, y) => x + y, 0);
-  const shapeTts = kind === 'square' ? 'הָרִבּוּעַ' : kind === 'rect' ? 'הַמַּלְבֵּן' : 'הַמְּשֻׁלָּשׁ';
   return slotQ({
     prompt: 'מה ההיקף? (בסנטימטרים)',
-    tts: `מָה הַהֶקֵּף שֶׁל ${shapeTts}? הַצְּלָעוֹת: ${sides.join(', ')} סֶנְטִימֶטְרִים`,
+    tts: 'מָה הַהֶקֵּף? חַבְּרִי אֶת כָּל הַצְּלָעוֹת',
     display: { shape: { kind, sides } },
     answer,
     key: `per:${kind}:${sides.join(',')}`,
@@ -803,7 +795,7 @@ function makeVertical(level) {
   return {
     mode: 'keypad', vertical: { a, b, sign }, answer,
     prompt: 'פותרים מהאחדות שמאלה',
-    tts: `${a} ${sub ? 'פָּחוֹת' : 'וְעוֹד'} ${b}. מַתְחִילִים מֵהָאֲחָדוֹת`,
+    tts: 'מַתְחִילִים מֵהָאֲחָדוֹת',
     key: `v:${a}${sign}${b}`,
     meta: { a, b, sign },
   };
@@ -890,9 +882,8 @@ function makeBalance() {
   else { const x = ri(1, total - 1); right = [x, '+', total - x]; }
   const left = chance(0.5) ? [known, '+', '?'] : ['?', '+', known];
   const parts = chance(0.5) ? [...left, '=', ...right] : [...right, '=', ...left];
-  const words = { '+': 'וְעוֹד', '−': 'פָּחוֹת', '×': 'כָּפוּל', '=': 'שָׁוֶה', '?': 'כַּמָּה' };
   return {
-    ...eq(parts, missing, parts.map(p => words[p] ?? p).join(' ')),
+    ...eq(parts, missing, 'שְׁנֵי הַצְּדָדִים שָׁוִים. מָה חָסֵר?'),
     prompt: 'שני הצדדים שווים. מה חסר?',
   };
 }
@@ -963,9 +954,6 @@ function makeVisual(level) {
   const other = pool ? pick(pool.filter(p => p.e !== item.e)) : null;
   // ברירת מחדל: ספרה + נקודות עזר לספירה; שלבים מתקדמים: ספרה בלבד
   const digitStyle = level.digitsOnly ? 'digitsOnly' : 'digits';
-  // שמות מנוקדים להקראה (התצוגה נשארת בלי ניקוד)
-  const itemN = item ? (item.tn || item.name) : '';
-  const otherN = other ? (other.tn || other.name) : '';
 
   switch (type) {
     case 'count': {
@@ -973,7 +961,7 @@ function makeVisual(level) {
       return {
         mode: 'cards',
         prompt: `כמה ${item.name} יש?`,
-        tts: `כמה ${itemN} יש? סִפְרִי וּגְעִי בַּמִּסְפָּר הַנָּכוֹן`,
+        tts: `כַּמָּה יֵשׁ? סִפְרִי וּגְעִי בַּמִּסְפָּר הַנָּכוֹן`,
         display: { groups: [{ emoji: item.e, count: n }], layout: level.layout || 'row' },
         cards: makeCards(n, { min: 1, max: level.cardMax || 10 }, item.e, { style: digitStyle }),
         key: `count:${item.e}${n}`,
@@ -987,7 +975,7 @@ function makeVisual(level) {
       return {
         mode: 'tap',
         prompt: `געי בדיוק ב-${target} ${item.name}`,
-        tts: `גְּעִי בְּדִיּוּק ${beNumWord(target, item.g)} ${itemN}, וְאָז לַחֲצִי עַל הַכַּפְתּוֹר הַיָּרֹק`,
+        tts: `סִפְרִי וּגְעִי עַד ${numWord(target)}, וְאָז לַחֲצִי עַל הַכַּפְתּוֹר הַיָּרֹק`,
         emoji: item.e, total, target,
         key: `tap:${item.e}${target}/${total}`,
       };
@@ -1005,7 +993,7 @@ function makeVisual(level) {
       return {
         mode: 'pickGroup',
         prompt: `איפה יש ${word} ${item.name}?`,
-        tts: `גְּעִי בַּקְּבוּצָה שֶׁיֵּשׁ בָּהּ ${word} ${itemN}`,
+        tts: `גְּעִי בַּקְּבוּצָה שֶׁיֵּשׁ בָּהּ ${more ? 'יוֹתֵר' : 'פָּחוֹת'}`,
         emoji: item.e, groups, correctIndex,
         key: `cmp${word}:${groups.join(',')}`,
       };
@@ -1016,7 +1004,7 @@ function makeVisual(level) {
       return {
         mode: 'cards',
         prompt: 'מצאי את הקבוצה עם אותו מספר',
-        tts: `יֵשׁ כָּאן ${numWord(n, item.g)} ${itemN}. מִצְאִי אֶת הַקְּבוּצָה שֶׁיֵּשׁ בָּהּ אוֹתוֹ מִסְפָּר שֶׁל ${otherN}`,
+        tts: 'מִצְאִי קְבוּצָה עִם אוֹתוֹ מִסְפָּר',
         display: { groups: [{ emoji: item.e, count: n }], layout: 'row' },
         cards: makeCards(n, { min: 1, max: level.range.max + 2 }, other.e, { showDigits: true }),
         key: `match:${n}${item.e}`,
@@ -1033,7 +1021,7 @@ function makeVisual(level) {
       return {
         mode: 'yesNo',
         prompt: 'אותו מספר?',
-        tts: `הַאִם יֵשׁ אוֹתוֹ מִסְפָּר שֶׁל ${itemN} וְשֶׁל ${otherN}?`,
+        tts: 'הַאִם יֵשׁ אוֹתוֹ מִסְפָּר בִּשְׁתֵּי הַקְּבוּצוֹת?',
         groupsDisplay: [{ emoji: item.e, count: n1 }, { emoji: other.e, count: n2 }],
         answer: same,
         key: `same:${n1},${n2}`,
@@ -1048,7 +1036,7 @@ function makeVisual(level) {
       return {
         mode: 'cards',
         prompt: `כמה ${item.name} יש ביחד?`,
-        tts: `${numWord(a, item.g)} וְעוֹד ${numWord(b, item.g)}. כַּמָּה ${itemN} יֵשׁ בְּיַחַד?`,
+        tts: `${numWord(a)} וְעוֹד ${numWord(b)}. כַּמָּה זֶה בְּיַחַד?`,
         display: { groups: [{ emoji: item.e, count: a }, { emoji: item.e, count: b }], plus: true },
         cards: makeCards(a + b, { min: 1, max: max + 2 }, item.e, { style: digitStyle }),
         key: `vadd:${a}+${b}`,
@@ -1059,13 +1047,10 @@ function makeVisual(level) {
       const start = ri(level.start.min, level.start.max);
       const remove = Math.min(ri(level.remove.min, level.remove.max), start - 1);
       const left = start - remove;
-      const goneWord = remove === 1
-        ? (item.g === 'f' ? 'אַחַת נֶעֶלְמָה' : 'אֶחָד נֶעֱלַם')
-        : `${numWord(remove, item.g)} נֶעֶלְמוּ`;
       return {
         mode: 'cards',
         prompt: `כמה ${item.name} נשארו?`,
-        tts: `הָיוּ ${numWord(start, item.g)} ${itemN}, ${goneWord}. כַּמָּה נִשְׁאֲרוּ?`,
+        tts: `${numWord(start)} פָּחוֹת ${numWord(remove)}. כַּמָּה נִשְׁאֲרוּ?`,
         display: { groups: [{ emoji: item.e, count: start, removed: remove }], layout: 'row' },
         cards: makeCards(left, { min: 0, max: level.start.max }, item.e, { style: digitStyle }),
         key: `vsub:${start}-${remove}`,
@@ -1078,7 +1063,7 @@ function makeVisual(level) {
       return {
         mode: 'cards',
         prompt: 'איפה יש עוד אחד?',
-        tts: `יֵשׁ כָּאן ${numWord(n, item.g)} ${itemN}. גְּעִי בַּמִּסְפָּר שֶׁהוּא עוֹד ${item.g === 'f' ? 'אַחַת' : 'אֶחָד'}`,
+        tts: 'הוֹסִיפִי עוֹד אֶחָד. כַּמָּה זֶה עַכְשָׁו?',
         display: { groups: [{ emoji: item.e, count: n }], layout: 'row' },
         cards: { counts, correctIndex: counts.indexOf(n + 1), emoji: other.e, style: digitStyle },
         key: `one:${n}`,
@@ -1192,7 +1177,7 @@ function makeVisual(level) {
       return {
         mode: 'pickGroup',
         prompt: `מצאי ${n}`,
-        tts: `מִצְאִי קְבוּצָה שֶׁל ${numWord(n, item.g)} ${itemN}`,
+        tts: `מִצְאִי קְבוּצָה שֶׁל ${numWord(n)}`,
         emoji: item.e, groups, correctIndex: groups.indexOf(n),
         display: { bigDigit: n },
         key: `dq:${n}/${groups.join(',')}`,
@@ -1292,7 +1277,7 @@ function makeVisual(level) {
       return {
         mode: 'cards',
         prompt: `פעמיים ${n}. כמה זה ביחד?`,
-        tts: `${numWord(n, item.g)} וְעוֹד ${numWord(n, item.g)}. כַּמָּה ${itemN} יֵשׁ בְּיַחַד?`,
+        tts: `${numWord(n)} וְעוֹד ${numWord(n)}. כַּמָּה זֶה בְּיַחַד?`,
         display: { groups: [{ emoji: item.e, count: n }, { emoji: item.e, count: n }], plus: true },
         cards: digitCards(n * 2, 1, 12),
         key: `db:${n}`, meta: { type, n },
@@ -1304,7 +1289,7 @@ function makeVisual(level) {
       return {
         mode: 'cards',
         prompt: 'מחלקים שווה בין שתי חברות. כמה תקבל כל אחת?',
-        tts: `מְחַלְּקִים ${n * 2} ${itemN} שָׁוֶה בְּשָׁוֶה בֵּין שְׁתֵּי חֲבֵרוֹת. כַּמָּה תְּקַבֵּל כָּל אַחַת?`,
+        tts: `מְחַלְּקִים שָׁוֶה בְּשָׁוֶה בֵּין שְׁתֵּי חֲבֵרוֹת. כַּמָּה תְּקַבֵּל כָּל אַחַת?`,
         display: { groups: [{ emoji: item.e, count: n * 2 }], layout: 'row' },
         cards: digitCards(n, 0, 10),
         key: `hf:${n}`, meta: { type, n },

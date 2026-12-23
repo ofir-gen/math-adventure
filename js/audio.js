@@ -37,7 +37,19 @@ function getHeVoice() {
   return heVoice;
 }
 
+// הקלטות של ההורים (js/voice/voice.js) נרשמות כאן: מחזיר true אם הטקסט הושמע מהקלטות
+let recorded = null;
+export const setRecordedVoice = fn => { recorded = fn; };
+export const audioContext = () => audioCtx;
+
 export function speak(text) {
+  if (!getSettings().tts || !text) return;
+  if (recorded?.(text)) return;
+  ttsSpeak(text);
+}
+
+// הקול האוטומטי בלבד
+export function ttsSpeak(text) {
   if (!getSettings().tts || !text) return;
   if (!('speechSynthesis' in window)) return;
   try {
