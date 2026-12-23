@@ -7,9 +7,12 @@ import { parent } from './screens/parent.js';
 import { parentReport } from './screens/parentReport.js';
 import { island } from './screens/island.js';
 import { park } from './screens/park.js';
+import { letters } from './screens/letters.js';
+import { letterGame } from './screens/letterGame.js';
+import { voiceStudio } from './screens/voiceStudio.js';
 import { unlock } from './audio.js';
 
-const screens = { profileSelect, levels, exercise, report, parent, parentReport, island, park };
+const screens = { profileSelect, levels, exercise, report, parent, parentReport, island, park, letters, letterGame, voiceStudio };
 const app = document.getElementById('app');
 const ctx = {
   state: { profileId: null },

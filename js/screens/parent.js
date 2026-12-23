@@ -44,6 +44,12 @@ export function parent(container, ctx) {
   }
   scroll.appendChild(summary);
 
+  // ===== הקלטות לרכבת האותיות =====
+  scroll.appendChild(el('div', 'section-title', '🎙️ הקול שלכם ברכבת האותיות'));
+  const studioBtn = el('button', 'btn primary', '🎙️ להקליט או לקבל הקלטות');
+  studioBtn.addEventListener('click', () => { sfx.tap(); ctx.navigate('voiceStudio'); });
+  scroll.append(el('div', 'parent-hint', 'אלין יכולה ללמוד את האותיות בקול שלכם. מקליטים 11 משפטים קצרים.'), studioBtn);
+
   // ===== בדיקת קול עברי =====
   scroll.appendChild(el('div', 'section-title', '🔊 בדיקת קול'));
   scroll.appendChild(el('div', 'parent-hint',
