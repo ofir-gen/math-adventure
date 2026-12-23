@@ -1,7 +1,7 @@
 // רכבת האותיות: כל אות היא קרון. לומדים אות אחרי אות, ובסוף בונים את השם
 import { el, topbarEl } from '../ui/components.js';
 import { LETTERS, GAMES, NAME_PUZZLE } from '../letters/data.js';
-import { say, stopVoice } from '../letters/voice.js';
+import { say, stopVoice } from '../voice/voice.js';
 import * as storage from '../storage.js';
 import { sfx } from '../audio.js';
 

@@ -110,7 +110,7 @@ export function levels(container, ctx, params = {}) {
         <span class="lt-title">מבחן: ${w.name}</span>
         <span class="lt-stars">${status}</span>`;
       tile.addEventListener('click', () => {
-        if (!openExam) { sfx.wrong(); speak('קֹדֶם מְסַיְּמִים אֶת כָּל הַשְּׁלַבִּים בָּעוֹלָם, וְאָז הַמִּבְחָן נִפְתָּח'); return; }
+        if (!openExam) { sfx.wrong(); speak('קֹדֶם מְסַיְּמִים אֶת כָּל הַשְּׁלַבִּים בָּעוֹלָם'); return; }
         sfx.tap();
         ctx.navigate('exercise', { exam: w.n });
       });

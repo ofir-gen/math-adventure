@@ -1,6 +1,6 @@
 // service worker: קדם-אחסון של כל קבצי המשחק — עובד אופליין לגמרי.
 // בכל עדכון לאפליקציה יש להעלות את מספר הגרסה כאן:
-const CACHE = 'math-adventure-v31';
+const CACHE = 'math-adventure-v32';
 
 const ASSETS = [
   './',
@@ -25,7 +25,8 @@ const ASSETS = [
   './js/screens/letterGame.js',
   './js/screens/voiceStudio.js',
   './js/letters/data.js',
-  './js/letters/voice.js',
+  './js/voice/voice.js',
+  './js/voice/phrases.js',
   './js/screens/exercise.js',
   './js/screens/report.js',
   './js/screens/parent.js',

@@ -10,6 +10,7 @@ import { park } from './screens/park.js';
 import { letters } from './screens/letters.js';
 import { letterGame } from './screens/letterGame.js';
 import { voiceStudio } from './screens/voiceStudio.js';
+import { installVoice } from './voice/voice.js';
 import { unlock } from './audio.js';
 
 const screens = { profileSelect, levels, exercise, report, parent, parentReport, island, park, letters, letterGame, voiceStudio };
@@ -26,6 +27,7 @@ function navigate(name, params = {}) {
 
 // אנדרואיד דורש מחווה לפני קול — הנגיעה הראשונה משחררת TTS ו-WebAudio
 window.addEventListener('pointerdown', unlock, { once: true });
+installVoice();
 
 // חסימת תפריט לחיצה-ארוכה בתוך המשחק
 window.addEventListener('contextmenu', e => e.preventDefault());

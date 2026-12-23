@@ -63,7 +63,7 @@ export async function island(container, ctx) {
         sfx.wrong();
         setMode(null);
         setHint(`${item.name}: נפתח עם ${item.stars} כוכבים. יש לך ${profile.totals.stars}`);
-        speak(`צָרִיךְ ${item.stars} כּוֹכָבִים כְּדֵי לִפְתֹּחַ`);
+        speak('צָרִיךְ עוֹד כּוֹכָבִים כְּדֵי לִפְתֹּחַ');
         return;
       }
       if (profile.blocks < item.cost) {

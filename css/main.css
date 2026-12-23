@@ -1260,3 +1260,25 @@ body[data-theme="letters"] { background: linear-gradient(180deg, #8fd8ff 0%, #c9
 .vs-text { flex: 1; font-size: 1.15rem; font-weight: 800; }
 .vs-row .btn.round { width: 46px; height: 46px; font-size: 1.3rem; background: #f3ecff; box-shadow: none; }
 .rl-letter { font-size: 1.5rem; color: var(--purple-dark); min-width: 28px; text-align: center; }
+
+.vs-group { align-self: stretch; background: rgba(255,255,255,0.18); border-radius: 20px; padding: 4px 12px; }
+.vs-group[open] { padding-bottom: 12px; }
+.vs-group summary { display: flex; align-items: center; gap: 10px; padding: 11px 4px; cursor: pointer; list-style: none; color: #fff; font-weight: 900; font-size: 1.15rem; }
+.vs-group summary::-webkit-details-marker { display: none; }
+.vs-group summary::before { content: '◀'; font-size: 0.8rem; transition: transform 0.15s; }
+.vs-group[open] summary::before { transform: rotate(-90deg); }
+.vs-title { flex: 1; }
+.vs-count { background: rgba(255,255,255,0.9); color: var(--purple-dark); border-radius: 14px; padding: 3px 11px; font-size: 0.95rem; }
+.vs-group.full .vs-count { background: var(--good); color: #fff; }
+.vs-note { color: #fff; font-weight: 600; padding: 0 4px 8px; line-height: 1.45; }
+.vs-group .vs-row { margin-top: 8px; }
+.vs-seq { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+.vs-seq-head { color: #fff; font-weight: 800; font-size: 1.1rem; }
+.vs-seq-note { color: #fff; opacity: 0.9; max-width: 460px; line-height: 1.45; }
+.vs-seq-text { background: var(--card); color: var(--text); border-radius: 28px; box-shadow: var(--shadow); padding: 30px 26px; font-size: 2.1rem; font-weight: 900; line-height: 1.35; min-width: 60%; max-width: 600px; border: 6px solid transparent; }
+.vs-seq.has .vs-seq-text { border-color: var(--good); }
+.vs-seq.recording .vs-seq-text { border-color: var(--bad); }
+.vs-seq-rec { width: 112px; height: 112px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); font-size: 3.4rem; line-height: 1; }
+.vs-seq.recording .vs-seq-rec { background: #ffd9d9; animation: lgPulse 0.6s infinite alternate; }
+.vs-seq .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.parent-scroll[hidden] { display: none; }

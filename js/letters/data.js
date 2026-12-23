@@ -46,14 +46,3 @@ export const NAME_PUZZLE = { letters: ['א', 'ל', 'י', 'ן'], tts: 'אַלִי
 
 const plain = w => w.replace(/[\u0591-\u05C7]/g, '');
 export const plainWord = plain;
-
-// ===== מה מקליטים: key -> מה לומר. tts = מה שמושמע כשאין הקלטה =====
-export const CLIPS = [
-  ...LETTERS.flatMap(l => [
-    { key: `name:${l.c}`, say: plain(l.name), tts: l.name },
-    { key: `word:${l.c}`, say: `${plain(l.name)}, כמו ${plain(l.words[0].w)}`, tts: `${l.name}, כְּמוֹ ${l.words[0].w}` },
-  ]),
-  { key: 'praise', say: 'כל הכבוד אלין!', tts: 'כָּל הַכָּבוֹד אַלִין!' },
-  { key: 'retry', say: 'כמעט! נסי שוב', tts: 'כִּמְעַט! נַסִּי שׁוּב' },
-  { key: 'train', say: 'הקרון הצטרף לרכבת!', tts: 'הַקָּרוֹן הִצְטָרֵף לָרַכֶּבֶת!' },
-];

@@ -94,7 +94,7 @@ export function exercise(container, ctx, params) {
     actions.append(start, back);
     intro.appendChild(actions);
     screen.appendChild(intro);
-    speak(`${isFinal ? 'הַמִּבְחָן הַגָּדוֹל' : 'מִבְחָן'}! ${round.length} שְׁאֵלוֹת, תְּשׁוּבָה אַחַת לְכָל שְׁאֵלָה. בְּהַצְלָחָה!`);
+    speak(`${isFinal ? 'הַמִּבְחָן הַגָּדוֹל' : 'מִבְחָן'}! תְּשׁוּבָה אַחַת לְכָל שְׁאֵלָה. בְּהַצְלָחָה!`);
   }
 
   // ===== בניית מסך השאלות =====
