@@ -32,6 +32,7 @@ function emptyProfile(name, ttsName, curriculum) {
     islandMs: 180000,  // כמה זמן משחק באי נשאר (מתמלא אחרי כל סבב)
     island: { items: {} }, // cellKey -> { id, rot }
     pet: null,         // { kind, name, hearts }
+    letters: { done: {}, stats: {}, name: false }, // רכבת האותיות: done[אות] = משחקים שהושלמו, stats[אות] = { asked, right }
   };
 }
 
@@ -61,6 +62,7 @@ function load() {
       if (!Number.isFinite(p.islandMs)) p.islandMs = 180000;
       if (typeof p.island?.items !== 'object' || !p.island.items) p.island = { items: {} };
       if (typeof p.pet !== 'object' || !p.pet?.kind || !Number.isFinite(p.pet.hearts)) p.pet = null;
+      p.letters = { done: { ...p.letters?.done }, stats: { ...p.letters?.stats }, name: !!p.letters?.name };
       for (const k of LEGACY_FIELDS) delete p[k];
       base.profiles[id] = p;
     }
@@ -212,6 +214,33 @@ export function namePet(profileId, name) {
 export function addPetHearts(profileId, hearts) {
   const pet = data.profiles[profileId].pet;
   if (pet) { pet.hearts += hearts; save(); }
+}
+
+// ===== רכבת האותיות =====
+export function getLetters(profileId) {
+  return data.profiles[profileId].letters;
+}
+// מחזיר first = פעם ראשונה למשחק הזה, letterDone = האות הושלמה עכשיו
+export function completeLetterGame(profileId, c, game, gamesCount) {
+  const { done } = data.profiles[profileId].letters;
+  const list = done[c] || (done[c] = []);
+  const first = !list.includes(game);
+  if (first) list.push(game);
+  save();
+  return { first, letterDone: first && list.length === gamesCount };
+}
+export function completeName(profileId) {
+  const l = data.profiles[profileId].letters, first = !l.name;
+  l.name = true;
+  save();
+  return { first, letterDone: false };
+}
+export function recordLetter(profileId, c, right) {
+  const p = data.profiles[profileId], s = p.letters.stats[c] || (p.letters.stats[c] = { asked: 0, right: 0 });
+  s.asked += 1;
+  if (right) s.right += 1;
+  p.lastPlayed = Date.now();
+  save();
 }
 
 // ===== הפארק המשותף =====

@@ -2,6 +2,7 @@
 import { el, topbarEl } from '../ui/components.js';
 import { mastery, skillStatus, strengthsAndWeaknesses, worldSummary, recommendLevel, examConfig, examId, examRecord, FINAL_EXAM, MIN_ASKED } from '../engine/rewards.js';
 import { getCurriculum } from '../curriculum/index.js';
+import { LETTERS, GAMES } from '../letters/data.js';
 import * as storage from '../storage.js';
 import { sfx } from '../audio.js';
 
@@ -72,6 +73,18 @@ export function parentReport(container, ctx, params = {}) {
   const rec = recommendLevel(profile, curId);
   if (rec && asked) {
     scroll.appendChild(el('div', 'rec-line', `🎯 <b>ההמלצה הבאה במשחק:</b> ${rec.level.title} — ${rec.text}`));
+  }
+
+  // ===== רכבת האותיות — בנפרד מהחשבון =====
+  if (cur.meta?.letters) {
+    const { done, stats, name } = profile.letters;
+    const section = el('section', 'rep-world');
+    section.appendChild(el('div', 'rep-world-head', `<span class="ws-icon">🚂</span><span class="ws-name">רכבת האותיות</span><span class="ws-meta">${name ? '👑 בנתה את השם' : ''}</span>`));
+    for (const l of LETTERS) {
+      const n = done[l.c]?.length || 0, s = stats[l.c];
+      section.appendChild(el('div', 'recent-row', `<b class="rl-letter">${l.c}</b><span class="rr-title">${n === GAMES.length ? 'הושלמה' : n ? `${n} מתוך ${GAMES.length} משחקים` : 'עוד לא התחילה'}</span><span class="rr-meta">${s ? `${pct(s.right / s.asked)} זיהוי נכון · ${s.asked} ניסיונות` : ''}</span>`));
+    }
+    scroll.appendChild(section);
   }
 
   // ===== לפי עולם ושלב =====

@@ -5,7 +5,7 @@
 // כרטיסי תשובה: ספרה גדולה + נקודות לספירה; digitsOnly: ספרה בלבד (שלבים אחרונים)
 
 // lenient: הקראה אוטומטית של כל שאלה, ותמיד לפחות כוכב אחד
-export const meta = { id: 'alin', questionsPerRound: 8, grade: 'לקראת כיתה א׳', lenient: true };
+export const meta = { id: 'alin', questionsPerRound: 8, grade: 'לקראת כיתה א׳', lenient: true, letters: true };
 
 export const worlds = [
   { n: 1, name: 'גן החיות', icon: '🦁', theme: 'zoo' },

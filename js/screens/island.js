@@ -2,6 +2,7 @@
 import { el, topbarEl } from '../ui/components.js';
 import { isWorldComplete, examConfig, recommendLevel, heartsFor } from '../engine/rewards.js';
 import { ISLAND_ITEMS, LANDMARKS, PETS, PET_LEVELS, itemById, petLevel, petName } from '../engine/islandCatalog.js';
+import { LETTERS, GAMES } from '../letters/data.js';
 import { getCurriculum } from '../curriculum/index.js';
 import * as storage from '../storage.js';
 import { speak, sfx } from '../audio.js';
@@ -209,6 +210,7 @@ export async function island(container, ctx) {
     clear();
     return createIslandView(stage, {
       zones, items: profile.island.items, onCell,
+      train: LETTERS.filter(l => profile.letters.done[l.c]?.length === GAMES.length),
       pet: profile.pet && { kind: profile.pet.kind, level: petLevel(profile.pet.hearts) },
       onPet: () => { if (!over) { sfx.pop(); openPetPanel(); } },
       onItem: cell => { if (!over) { sfx.pop(); openPanel(cell); } },

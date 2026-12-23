@@ -34,6 +34,15 @@ export function levels(container, ctx, params = {}) {
     scroll.appendChild(card);
   }
 
+  // רכבת האותיות — מסלול נפרד מהחשבון
+  if (cur.meta?.letters) {
+    const card = el('button', 'rec-card letters-card', `<span class="rec-icon">🚂</span>
+      <span class="rec-main"><span class="rec-title">רכבת האותיות</span><span class="rec-sub">לומדים אותיות ובונים את השם שלי</span></span>
+      <span class="rec-go">▶</span>`);
+    card.addEventListener('click', () => { sfx.tap(); ctx.navigate('letters'); });
+    scroll.appendChild(card);
+  }
+
   const row = el('div', 'levels-actions');
   if (exam) {
     const reportBtn = el('button', 'btn', '📋 התעודה שלי');

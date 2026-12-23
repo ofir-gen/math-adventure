@@ -3,12 +3,13 @@ import * as T from '../vendor/three.js';
 import { bake, itemGeometry, landmarkGeometry, bladesGeometry, ANIMALS } from './island-models.js';
 import { createStage, isleGeometry, fogGeometry } from './stage3d.js';
 import { createPet } from './pet-view.js';
+import { createLetterTrain } from './letter-train.js';
 
 const RING_R = 9.7;          // מרחק האיונים מהמרכז
 const MAIN_CELLS_R = 3.45;   // רדיוס התאים באי הראשי
 
 // zones: [{ n, landmark, icon, open }] לפי סדר העולמות
-export function createIslandView(container, { zones, items, pet: petInfo, onCell, onItem, onPet, onLocked, onEmpty }) {
+export function createIslandView(container, { zones, items, pet: petInfo, train: cars = [], onCell, onItem, onPet, onLocked, onEmpty }) {
   const stage = createStage(container, { onTap: tap, onFrame, shadowR: 13.5, dist: 20 });
   const { scene, solid, addMesh, addFoam, dirtyShadows, focus, cam } = stage;
 
@@ -17,6 +18,7 @@ export function createIslandView(container, { zones, items, pet: petInfo, onCell
   const isles = [{ n: 0, x: 0, z: 0, r: 4.05, open: true }];
   addMesh(isleGeometry(4.05, true), { cast: false });
   addFoam(0, 0, 4.85);
+  const train = cars.length ? createLetterTrain(stage, cars) : null;
   for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) {
     if (Math.hypot(x, z) <= MAIN_CELLS_R) cells.set(`m:${x},${z}`, { x, z, isle: isles[0] });
   }
@@ -174,6 +176,7 @@ export function createIslandView(container, { zones, items, pet: petInfo, onCell
 
   function onFrame(now, t, dt) {
     pet?.tick(now, t, dt);
+    train?.tick(dt);
     fogs.forEach((f, i) => { f.position.y = 0.55 + Math.sin(t * 0.8 + i) * 0.08; });
     cellMat.opacity = 0.5 + Math.sin(t * 4) * 0.18;
     for (const p of placed.values()) {
