@@ -3,7 +3,7 @@
 import { el, groupEl, answerCardEl, numpadEl, starsHTML } from '../ui/components.js';
 import { clockSVG, fractionSVG, fractionHTML, polygonSVG, shapeSVG, gridSVG, barChartSVG, tenFrameSVG, tableHTML } from '../ui/math-svg.js';
 import { confetti } from '../ui/confetti.js';
-import { generateRound, generateExam, answerText } from '../engine/generator.js';
+import { generateRound, generateExam, answerText, numWord } from '../engine/generator.js';
 import { calcStars, applyRound, applyExam, examConfig, examId, examPassed, FINAL_EXAM, scoreBand, isLevelUnlocked, isWorldUnlocked, isWorldComplete, recommendLevel } from '../engine/rewards.js';
 import { getCurriculum, levelById, worldLevels, coreLevels } from '../curriculum/index.js';
 import { petName } from '../engine/islandCatalog.js';
@@ -358,22 +358,39 @@ export function exercise(container, ctx, params) {
   function renderTap(q) {
     const g = groupEl(q.emoji, q.total, { tapClass: 'tap-group' });
     g.classList.add('pop-in');
+    // מה שנבחר בולט (עיגול ירוק) וממוספר לפי סדר הנגיעה, והספירה נשמעת בקול. נגיעה נוספת מבטלת
+    const chosen = [];
+    const counter = el('div', 'tap-counter');
+    const refresh = () => {
+      for (const obj of g.children) {
+        const i = chosen.indexOf(obj);
+        obj.classList.toggle('chosen', i >= 0);
+        if (i >= 0) obj.dataset.n = i + 1; else delete obj.dataset.n;
+      }
+      counter.textContent = `בחרת: ${chosen.length}`;
+    };
     [...g.children].forEach(obj => {
       obj.addEventListener('click', () => {
         if (state.locked) return;
-        obj.classList.toggle('popped');
+        const i = chosen.indexOf(obj);
+        if (i >= 0) chosen.splice(i, 1); else chosen.push(obj);
         sfx.pop();
+        refresh();
+        if (chosen.length) speak(numWord(chosen.length));
       });
     });
-    qArea.appendChild(g);
+    refresh();
+    qArea.append(g, counter);
 
-    const confirm = el('button', 'btn primary', '✓ סיימתי!');
-    confirm.style.fontSize = '1.5rem';
+    const confirm = el('button', 'btn tap-done', '✓ סיימתי!');
     confirm.addEventListener('click', () => {
       if (state.locked) return;
-      const popped = g.querySelectorAll('.popped').length;
-      if (popped === q.target) onCorrect();
-      else onWrong();
+      const n = chosen.length;
+      if (n === q.target) { onCorrect(); return; }
+      onWrong({
+        text: `בחרת ${n}, צריך ${q.target}`,
+        tts: `${n ? `בָּחַרְתְּ ${numWord(n)}` : 'עוֹד לֹא בָּחַרְתְּ'}, צָרִיךְ ${numWord(q.target)}. ${n < q.target ? 'גְּעִי בְּעוֹד' : 'גְּעִי שׁוּב בְּמָה שֶׁמְּיֻתָּר'}`,
+      });
     });
     qArea.appendChild(confirm);
   }
@@ -494,7 +511,8 @@ export function exercise(container, ctx, params) {
     setTimeout(advance, isExam ? 650 : 950);
   }
 
-  function onWrong() {
+  // hint: { text, tts } — הסבר מדויק במקום "נסי שוב" כללי
+  function onWrong(hint) {
     if (!state.attemptedThis) {
       state.missed += 1;
       state.streak = 0;
@@ -510,8 +528,8 @@ export function exercise(container, ctx, params) {
       return;
     }
     const msg = pick(RETRY);
-    toast(msg);
-    if (isAlin) speak(msg);
+    toast(hint?.text || msg, hint ? 'exam-wrong' : '');
+    if (isAlin) speak(hint?.tts || msg);
   }
 
   function advance() {

@@ -41,7 +41,7 @@ export function borrows(a, b) {
 // מספרים כמילים מנוקדות, מותאמות למין השם הנספר — כך ה-TTS מבטא אותם נכון
 const NUM_WORDS_F = ['אֶפֶס', 'אַחַת', 'שְׁתַּיִם', 'שָׁלוֹשׁ', 'אַרְבַּע', 'חָמֵשׁ', 'שֵׁשׁ', 'שֶׁבַע', 'שְׁמוֹנֶה', 'תֵּשַׁע', 'עֶשֶׂר'];
 const NUM_WORDS_M = ['אֶפֶס', 'אֶחָד', 'שְׁנַיִם', 'שְׁלוֹשָׁה', 'אַרְבָּעָה', 'חֲמִשָּׁה', 'שִׁשָּׁה', 'שִׁבְעָה', 'שְׁמוֹנָה', 'תִּשְׁעָה', 'עֲשָׂרָה'];
-const numWord = (n, g = 'f') => (g === 'm' ? NUM_WORDS_M : NUM_WORDS_F)[n] || String(n);
+export const numWord = (n, g = 'f') => (g === 'm' ? NUM_WORDS_M : NUM_WORDS_F)[n] || String(n);
 
 // "בְּ" + מילת מספר עם שינוי הניקוד הנדרש: בִּשְׁתַּיִם, בַּחֲמִשָּׁה, בְּאַרְבַּע
 function beNumWord(n, g) {
@@ -987,7 +987,7 @@ function makeVisual(level) {
       return {
         mode: 'tap',
         prompt: `געי בדיוק ב-${target} ${item.name}`,
-        tts: `גְּעִי בְּדִיּוּק ${beNumWord(target, item.g)} ${itemN}, וְאָז לַחֲצִי עַל הַסִּימָן הַיָּרֹק`,
+        tts: `גְּעִי בְּדִיּוּק ${beNumWord(target, item.g)} ${itemN}, וְאָז לַחֲצִי עַל הַכַּפְתּוֹר הַיָּרֹק`,
         emoji: item.e, total, target,
         key: `tap:${item.e}${target}/${total}`,
       };
